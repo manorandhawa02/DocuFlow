@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -57,21 +56,19 @@ class _HomeScreenState extends State<HomeScreen> {
     ),
   ];
 
-  void openFeature(String title) {
+  Future<void> openFeature(String title) async {
+    if (!mounted) return;
+
     if (title == 'Image to PDF') {
-      Navigator.push(
+      await Navigator.of(
         context,
-        MaterialPageRoute(
-          builder: (_) => const ImageToPdfScreen(),
-        ),
-      );
+      ).push(MaterialPageRoute(builder: (context) => const ImageToPdfScreen()));
       return;
     }
 
-    Navigator.push(
-      context,
+    await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => FeaturePlaceholderScreen(title: title),
+        builder: (context) => FeaturePlaceholderScreen(title: title),
       ),
     );
   }
@@ -92,9 +89,7 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: AppColors.surface,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(28),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (sheetContext) {
         return SafeArea(
@@ -174,9 +169,7 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(28),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (sheetContext) {
         return SafeArea(
@@ -316,11 +309,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         body: IndexedStack(
           index: _selectedIndex,
-          children: [
-            _buildHome(),
-            const FilesScreen(),
-            const SettingsScreen(),
-          ],
+          children: [_buildHome(), const FilesScreen(), const SettingsScreen()],
         ),
         bottomNavigationBar: NavigationBar(
           backgroundColor: AppColors.surface,
@@ -381,10 +370,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 8),
             const Text(
               'Scan, convert and organize your files with ease.',
-              style: TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-              ),
+              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
 
             const SizedBox(height: 25),
@@ -422,8 +408,7 @@ class _HomeScreenState extends State<HomeScreen> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: tools.length,
-              gridDelegate:
-                  const SliverGridDelegateWithFixedCrossAxisCount(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
@@ -478,11 +463,7 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.all(21),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [
-            AppColors.primaryDark,
-            AppColors.primary,
-            Color(0xFF388C7F),
-          ],
+          colors: [AppColors.primaryDark, AppColors.primary, Color(0xFF388C7F)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -542,18 +523,12 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 9),
               const Text(
                 'Create digital documents from your images.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.white70,
-                ),
+                style: TextStyle(fontSize: 12, color: Colors.white70),
               ),
               const SizedBox(height: 20),
               ElevatedButton.icon(
                 onPressed: () => openFeature('Image to PDF'),
-                icon: const Icon(
-                  Icons.add_photo_alternate_rounded,
-                  size: 18,
-                ),
+                icon: const Icon(Icons.add_photo_alternate_rounded, size: 18),
                 label: const Text('Create PDF'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.white,
@@ -588,10 +563,7 @@ class _HomeScreenState extends State<HomeScreen> {
         borderRadius: BorderRadius.circular(17),
         onTap: () => openFeature(tool.title),
         child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 13,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(17),
             border: Border.all(color: AppColors.border),
@@ -605,11 +577,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   color: tool.color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: Icon(
-                  tool.icon,
-                  color: tool.color,
-                  size: 22,
-                ),
+                child: Icon(tool.icon, color: tool.color, size: 22),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -651,10 +619,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildRecentEmptyState() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 20,
-        vertical: 25,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 25),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
@@ -723,18 +688,13 @@ class _ToolData {
 class FeaturePlaceholderScreen extends StatelessWidget {
   final String title;
 
-  const FeaturePlaceholderScreen({
-    super.key,
-    required this.title,
-  });
+  const FeaturePlaceholderScreen({super.key, required this.title});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(title),
-      ),
+      appBar: AppBar(title: Text(title)),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),

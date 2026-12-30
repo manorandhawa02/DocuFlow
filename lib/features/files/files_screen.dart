@@ -1,6 +1,12 @@
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:cross_file/cross_file.dart';
 
+import '../../core/services/document_storage_service.dart';
 import '../../core/theme/app_colors.dart';
 
 class FilesScreen extends StatefulWidget {
@@ -11,23 +17,309 @@ class FilesScreen extends StatefulWidget {
 }
 
 class _FilesScreenState extends State<FilesScreen> {
+  static const Color borderColor = Color(0xFFE4EAF0);
+  static const Color iconBackground = Color(0xFFE8F0F4);
+
   String selectedTab = 'All';
   String searchQuery = '';
 
-  final List<Map<String, dynamic>> files = [];
+  List<File> files = [];
+  Set<String> favoritePaths = {};
+
+  bool isLoading = true;
+  String? errorMessage;
 
   @override
-  Widget build(BuildContext context) {
-    final filteredFiles = files.where((file) {
-      final name = file['name'].toString().toLowerCase();
-      final matchesSearch = name.contains(searchQuery.toLowerCase());
+  void initState() {
+    super.initState();
+    _loadFiles();
+  }
 
-      final matchesTab = selectedTab == 'All' ||
-          (selectedTab == 'Recent' && file['recent'] == true) ||
-          (selectedTab == 'Favorites' && file['favorite'] == true);
+  // --------------------------------------------------
+  // LOAD DOCUMENTS
+  // --------------------------------------------------
+
+  Future<void> _loadFiles() async {
+    if (mounted) {
+      setState(() {
+        isLoading = true;
+        errorMessage = null;
+      });
+    }
+
+    try {
+      final directory = await DocumentStorageService.getDirectory();
+
+      // Load saved favorites.
+      final favoritesFile = File('${directory.path}/.docuflow_favorites.json');
+
+      if (await favoritesFile.exists()) {
+        try {
+          final content = await favoritesFile.readAsString();
+          final decoded = jsonDecode(content);
+
+          if (decoded is List) {
+            favoritePaths = decoded.whereType<String>().toSet();
+          }
+        } catch (_) {
+          favoritePaths = {};
+        }
+      } else {
+        favoritePaths = {};
+      }
+
+      // Load actual PDF files.
+      final loadedFiles = await DocumentStorageService.getPdfFiles();
+
+      // Remove favorites that no longer exist.
+      final existingPaths = loadedFiles.map((file) => file.path).toSet();
+
+      favoritePaths.removeWhere((path) => !existingPaths.contains(path));
+
+      await _saveFavorites();
+
+      if (!mounted) return;
+
+      setState(() {
+        files = loadedFiles;
+        isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        isLoading = false;
+        errorMessage = 'Unable to load documents: $e';
+      });
+    }
+  }
+
+  // --------------------------------------------------
+  // SAVE FAVORITES
+  // --------------------------------------------------
+
+  Future<void> _saveFavorites() async {
+    try {
+      final directory = await DocumentStorageService.getDirectory();
+
+      final favoritesFile = File('${directory.path}/.docuflow_favorites.json');
+
+      await favoritesFile.writeAsString(
+        jsonEncode(favoritePaths.toList()),
+        flush: true,
+      );
+    } catch (e) {
+      debugPrint('Unable to save favorites: $e');
+    }
+  }
+
+  // --------------------------------------------------
+  // TOGGLE FAVORITE
+  // --------------------------------------------------
+
+  Future<void> _toggleFavorite(File file) async {
+    final path = file.path;
+
+    setState(() {
+      if (favoritePaths.contains(path)) {
+        favoritePaths.remove(path);
+      } else {
+        favoritePaths.add(path);
+      }
+    });
+
+    await _saveFavorites();
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          favoritePaths.contains(path)
+              ? 'Added to favorites'
+              : 'Removed from favorites',
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  // --------------------------------------------------
+  // OPEN PDF
+  // --------------------------------------------------
+
+  Future<void> _openFile(File file) async {
+    try {
+      if (!await file.exists()) {
+        _showMessage('This document no longer exists.');
+        await _loadFiles();
+        return;
+      }
+
+      await OpenFilex.open(file.path);
+    } catch (e) {
+      _showMessage('Unable to open PDF: $e');
+    }
+  }
+
+  // --------------------------------------------------
+  // SHARE PDF
+  // --------------------------------------------------
+
+  Future<void> _shareFile(File file) async {
+    try {
+      if (!await file.exists()) {
+        _showMessage('This document no longer exists.');
+        await _loadFiles();
+        return;
+      }
+
+      await SharePlus.instance.share(
+        ShareParams(files: [XFile(file.path)], text: 'Shared from DocuFlow'),
+      );
+    } catch (e) {
+      _showMessage('Unable to share PDF: $e');
+    }
+  }
+
+  // --------------------------------------------------
+  // DELETE PDF
+  // --------------------------------------------------
+
+  Future<void> _deleteFile(File file) async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Delete document?'),
+          content: Text(
+            'Are you sure you want to delete '
+            '${file.uri.pathSegments.last}?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldDelete != true) return;
+
+    try {
+      await DocumentStorageService.deletePdf(file);
+
+      favoritePaths.remove(file.path);
+      await _saveFavorites();
+
+      await _loadFiles();
+
+      if (!mounted) return;
+
+      _showMessage('Document deleted successfully.');
+    } catch (e) {
+      _showMessage('Unable to delete document: $e');
+    }
+  }
+
+  // --------------------------------------------------
+  // FILE OPTIONS
+  // --------------------------------------------------
+
+  // --------------------------------------------------
+  // FILTER DOCUMENTS
+  // --------------------------------------------------
+
+  List<File> get filteredFiles {
+    final query = searchQuery.trim().toLowerCase();
+
+    return files.where((file) {
+      final name = file.uri.pathSegments.last.toLowerCase();
+
+      final matchesSearch = name.contains(query);
+
+      final isFavorite = favoritePaths.contains(file.path);
+
+      final matchesTab =
+          selectedTab == 'All' ||
+          (selectedTab == 'Favorites' && isFavorite) ||
+          (selectedTab == 'Recent' && _isRecent(file));
 
       return matchesSearch && matchesTab;
     }).toList();
+  }
+
+  bool _isRecent(File file) {
+    final modified = file.lastModifiedSync();
+    final difference = DateTime.now().difference(modified);
+
+    return !difference.isNegative && difference.inDays < 7;
+  }
+
+  // --------------------------------------------------
+  // FILE DATE
+  // --------------------------------------------------
+
+  String _formatDate(File file) {
+    final date = file.lastModifiedSync();
+
+    String twoDigits(int value) {
+      return value.toString().padLeft(2, '0');
+    }
+
+    return '${twoDigits(date.day)}/'
+        '${twoDigits(date.month)}/'
+        '${date.year}';
+  }
+
+  // --------------------------------------------------
+  // FILE SIZE
+  // --------------------------------------------------
+
+  String _formatFileSize(File file) {
+    final bytes = file.lengthSync();
+
+    if (bytes < 1024) {
+      return '$bytes B';
+    }
+
+    if (bytes < 1024 * 1024) {
+      return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    }
+
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(2)} MB';
+  }
+
+  // --------------------------------------------------
+  // SNACKBAR
+  // --------------------------------------------------
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+    );
+  }
+
+  // --------------------------------------------------
+  // BUILD SCREEN
+  // --------------------------------------------------
+
+  @override
+  Widget build(BuildContext context) {
+    final visibleFiles = filteredFiles;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -38,8 +330,9 @@ class _FilesScreenState extends State<FilesScreen> {
         ),
         actions: [
           IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.more_vert_rounded),
+            tooltip: 'Refresh documents',
+            onPressed: _loadFiles,
+            icon: const Icon(Icons.refresh_rounded),
           ),
           const SizedBox(width: 8),
         ],
@@ -51,23 +344,21 @@ class _FilesScreenState extends State<FilesScreen> {
           children: [
             const Text(
               'All your documents in one place',
-              style: TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-              ),
+              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
-
             const SizedBox(height: 22),
 
-            // Search
+            // SEARCH
             TextField(
               onChanged: (value) {
-                setState(() => searchQuery = value);
+                setState(() {
+                  searchQuery = value;
+                });
               },
               decoration: InputDecoration(
                 hintText: 'Search documents...',
                 hintStyle: const TextStyle(
-                  color: AppColors.textLight,
+                  color: AppColors.textSecondary,
                   fontSize: 14,
                 ),
                 prefixIcon: const Icon(
@@ -77,7 +368,9 @@ class _FilesScreenState extends State<FilesScreen> {
                 suffixIcon: searchQuery.isNotEmpty
                     ? IconButton(
                         onPressed: () {
-                          setState(() => searchQuery = '');
+                          setState(() {
+                            searchQuery = '';
+                          });
                         },
                         icon: const Icon(Icons.close_rounded),
                       )
@@ -87,11 +380,11 @@ class _FilesScreenState extends State<FilesScreen> {
                 contentPadding: const EdgeInsets.symmetric(vertical: 15),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(15),
-                  borderSide: const BorderSide(color: AppColors.border),
+                  borderSide: const BorderSide(color: borderColor),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(15),
-                  borderSide: const BorderSide(color: AppColors.border),
+                  borderSide: const BorderSide(color: borderColor),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(15),
@@ -105,7 +398,7 @@ class _FilesScreenState extends State<FilesScreen> {
 
             const SizedBox(height: 22),
 
-            // Filter tabs
+            // FILTER TABS
             Row(
               children: ['All', 'Recent', 'Favorites'].map((tab) {
                 final selected = selectedTab == tab;
@@ -115,7 +408,9 @@ class _FilesScreenState extends State<FilesScreen> {
                     padding: const EdgeInsets.only(right: 8),
                     child: GestureDetector(
                       onTap: () {
-                        setState(() => selectedTab = tab);
+                        setState(() {
+                          selectedTab = tab;
+                        });
                       },
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 180),
@@ -126,9 +421,7 @@ class _FilesScreenState extends State<FilesScreen> {
                               : AppColors.surface,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: selected
-                                ? AppColors.primary
-                                : AppColors.border,
+                            color: selected ? AppColors.primary : borderColor,
                           ),
                         ),
                         alignment: Alignment.center,
@@ -151,7 +444,7 @@ class _FilesScreenState extends State<FilesScreen> {
 
             const SizedBox(height: 26),
 
-            // Section heading
+            // SECTION HEADING
             Row(
               children: [
                 const Expanded(
@@ -165,7 +458,7 @@ class _FilesScreenState extends State<FilesScreen> {
                   ),
                 ),
                 Text(
-                  '${filteredFiles.length} files',
+                  '${visibleFiles.length} files',
                   style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 12,
@@ -177,78 +470,194 @@ class _FilesScreenState extends State<FilesScreen> {
 
             const SizedBox(height: 14),
 
-            Expanded(
-              child: filteredFiles.isEmpty
-                  ? _buildEmptyState()
-                  : ListView.separated(
-                      itemCount: filteredFiles.length,
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(height: 10),
-                      itemBuilder: (context, index) {
-                        final file = filteredFiles[index];
+            // DOCUMENT LIST
+            Expanded(child: _buildDocumentContent(visibleFiles)),
+          ],
+        ),
+      ),
+    );
+  }
 
-                        return Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: AppColors.border),
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 48,
-                                height: 48,
-                                decoration: BoxDecoration(
-                                  color: AppColors.primaryLight,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: const Icon(
-                                  Icons.picture_as_pdf_rounded,
-                                  color: AppColors.primary,
-                                  size: 27,
-                                ),
-                              ),
-                              const SizedBox(width: 13),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      file['name'].toString(),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 14,
-                                        color: AppColors.textPrimary,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 5),
-                                    Text(
-                                      file['date']?.toString() ??
-                                          'PDF Document',
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: AppColors.textSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              IconButton(
-                                onPressed: () {},
-                                icon: const Icon(
-                                  Icons.more_horiz_rounded,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
+  // --------------------------------------------------
+  // DOCUMENT CONTENT
+  // --------------------------------------------------
+
+  Widget _buildDocumentContent(List<File> visibleFiles) {
+    if (isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (errorMessage != null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.error_outline_rounded,
+              size: 48,
+              color: Colors.redAccent,
+            ),
+            const SizedBox(height: 12),
+            Text(errorMessage!, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _loadFiles,
+              child: const Text('Try Again'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _loadFiles,
+      child: visibleFiles.isEmpty
+          ? ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [SizedBox(height: 400, child: _buildEmptyState())],
+            )
+          : ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: visibleFiles.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              itemBuilder: (context, index) {
+                final file = visibleFiles[index];
+
+                return _buildFileCard(file);
+              },
+            ),
+    );
+  }
+
+  // --------------------------------------------------
+  // FILE CARD
+  // --------------------------------------------------
+
+  Widget _buildFileCard(File file) {
+    final isFavorite = favoritePaths.contains(file.path);
+
+    return InkWell(
+      onTap: () => _openFile(file),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: borderColor),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: iconBackground,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.picture_as_pdf_rounded,
+                color: AppColors.primary,
+                size: 27,
+              ),
+            ),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    file.uri.pathSegments.last,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                      color: AppColors.textPrimary,
                     ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    '${_formatDate(file)}  •  '
+                    '${_formatFileSize(file)}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (isFavorite)
+              const Padding(
+                padding: EdgeInsets.only(right: 4),
+                child: Icon(
+                  Icons.favorite_rounded,
+                  color: Colors.redAccent,
+                  size: 19,
+                ),
+              ),
+            PopupMenuButton<String>(
+              tooltip: 'Document options',
+              icon: const Icon(
+                Icons.more_horiz_rounded,
+                color: AppColors.textSecondary,
+              ),
+              onSelected: (value) {
+                switch (value) {
+                  case 'open':
+                    _openFile(file);
+                    break;
+                  case 'share':
+                    _shareFile(file);
+                    break;
+                  case 'favorite':
+                    _toggleFavorite(file);
+                    break;
+                  case 'delete':
+                    _deleteFile(file);
+                    break;
+                }
+              },
+              itemBuilder: (context) => [
+                const PopupMenuItem(
+                  value: 'open',
+                  child: ListTile(
+                    leading: Icon(Icons.open_in_new),
+                    title: Text('Open'),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'share',
+                  child: ListTile(
+                    leading: Icon(Icons.share),
+                    title: Text('Share'),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'favorite',
+                  child: ListTile(
+                    leading: Icon(
+                      isFavorite ? Icons.favorite : Icons.favorite_border,
+                      color: Colors.redAccent,
+                    ),
+                    title: Text(
+                      isFavorite ? 'Remove Favorite' : 'Add to Favorites',
+                    ),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'delete',
+                  child: ListTile(
+                    leading: Icon(Icons.delete_outline, color: Colors.red),
+                    title: Text('Delete', style: TextStyle(color: Colors.red)),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -256,9 +665,14 @@ class _FilesScreenState extends State<FilesScreen> {
     );
   }
 
+  // --------------------------------------------------
+  // EMPTY STATE
+  // --------------------------------------------------
+
   Widget _buildEmptyState() {
     return Center(
-      child: SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -266,7 +680,7 @@ class _FilesScreenState extends State<FilesScreen> {
               width: 116,
               height: 116,
               decoration: const BoxDecoration(
-                color: AppColors.primaryLight,
+                color: iconBackground,
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -280,8 +694,10 @@ class _FilesScreenState extends State<FilesScreen> {
               searchQuery.isNotEmpty
                   ? 'No matching documents'
                   : selectedTab == 'Favorites'
-                      ? 'No favorite documents'
-                      : 'No documents yet',
+                  ? 'No favorite documents'
+                  : selectedTab == 'Recent'
+                  ? 'No recent documents'
+                  : 'No documents yet',
               style: const TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.w800,
@@ -300,14 +716,11 @@ class _FilesScreenState extends State<FilesScreen> {
             ),
             const SizedBox(height: 20),
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 10,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               decoration: BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.border),
+                border: Border.all(color: borderColor),
               ),
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
