@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -20,7 +21,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final List<_ToolData> tools = const [
     _ToolData(
       title: 'Image to PDF',
-      subtitle: 'Photos to documents',
+      subtitle: 'Convert photos',
       icon: Icons.image_rounded,
       color: Color(0xFF4776C7),
     ),
@@ -32,7 +33,7 @@ class _HomeScreenState extends State<HomeScreen> {
     ),
     _ToolData(
       title: 'Merge PDF',
-      subtitle: 'Combine documents',
+      subtitle: 'Combine files',
       icon: Icons.merge_type_rounded,
       color: Color(0xFF8C6CCB),
     ),
@@ -44,7 +45,7 @@ class _HomeScreenState extends State<HomeScreen> {
     ),
     _ToolData(
       title: 'PDF to JPG',
-      subtitle: 'Pages to images',
+      subtitle: 'Convert pages',
       icon: Icons.photo_library_rounded,
       color: Color(0xFF4B9CB5),
     ),
@@ -60,18 +61,24 @@ class _HomeScreenState extends State<HomeScreen> {
     if (title == 'Image to PDF') {
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const ImageToPdfScreen()),
+        MaterialPageRoute(
+          builder: (_) => const ImageToPdfScreen(),
+        ),
       );
       return;
     }
 
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => FeaturePlaceholderScreen(title: title)),
+      MaterialPageRoute(
+        builder: (_) => FeaturePlaceholderScreen(title: title),
+      ),
     );
   }
 
   Future<void> handleBackPress() async {
+    if (!mounted) return;
+
     if (isRated) {
       await showExitSheet();
     } else {
@@ -83,8 +90,11 @@ class _HomeScreenState extends State<HomeScreen> {
     await showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.surface,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(28),
+        ),
       ),
       builder: (sheetContext) {
         return SafeArea(
@@ -93,41 +103,46 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                _sheetHandle(),
+                const SizedBox(height: 24),
                 Container(
-                  width: 48,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(20),
+                  height: 76,
+                  width: 76,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFFFF3E6),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.star_rounded,
+                    size: 42,
+                    color: AppColors.accent,
                   ),
                 ),
-                const SizedBox(height: 24),
-                const Icon(
-                  Icons.star_rounded,
-                  size: 55,
-                  color: AppColors.accent,
-                ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 17),
                 const Text(
-                  'Enjoying the app?',
+                  'Enjoying DocuFlow?',
                   style: TextStyle(
                     fontSize: 21,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w800,
                     color: AppColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Your feedback helps us improve.',
+                  'Your feedback helps us make the app better.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.textSecondary),
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                  ),
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 24),
                 SizedBox(
                   width: double.infinity,
                   height: 50,
                   child: ElevatedButton(
                     onPressed: () {
+                      setState(() => isRated = true);
                       Navigator.pop(sheetContext);
                     },
                     child: const Text('Rate App'),
@@ -135,9 +150,16 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 TextButton(
                   onPressed: () {
+                    setState(() => isRated = true);
                     Navigator.pop(sheetContext);
                   },
-                  child: const Text('Not now'),
+                  child: const Text(
+                    'Not now',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -152,36 +174,51 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(28),
+        ),
       ),
       builder: (sheetContext) {
         return SafeArea(
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
-                  Icons.logout_rounded,
-                  size: 48,
-                  color: AppColors.primary,
+                _sheetHandle(),
+                const SizedBox(height: 24),
+                Container(
+                  height: 72,
+                  width: 72,
+                  decoration: const BoxDecoration(
+                    color: AppColors.primaryLight,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.logout_rounded,
+                    size: 34,
+                    color: AppColors.primary,
+                  ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 17),
                 const Text(
-                  'Exit Application?',
+                  'Exit DocuFlow?',
                   style: TextStyle(
                     fontSize: 21,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w800,
                     color: AppColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Do you want to close the application?',
+                  'Are you sure you want to close the application?',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.textSecondary),
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                  ),
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 24),
                 SizedBox(
                   width: double.infinity,
                   height: 50,
@@ -189,20 +226,35 @@ class _HomeScreenState extends State<HomeScreen> {
                     onPressed: () {
                       SystemNavigator.pop();
                     },
-                    child: const Text('Tap to Exit'),
+                    child: const Text('Exit Application'),
                   ),
                 ),
                 TextButton(
-                  onPressed: () {
-                    Navigator.pop(sheetContext);
-                  },
-                  child: const Text('Cancel'),
+                  onPressed: () => Navigator.pop(sheetContext),
+                  child: const Text(
+                    'Cancel',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
         );
       },
+    );
+  }
+
+  Widget _sheetHandle() {
+    return Container(
+      width: 42,
+      height: 5,
+      decoration: BoxDecoration(
+        color: AppColors.border,
+        borderRadius: BorderRadius.circular(20),
+      ),
     );
   }
 
@@ -225,26 +277,26 @@ class _HomeScreenState extends State<HomeScreen> {
           title: Row(
             children: [
               Container(
-                height: 38,
-                width: 38,
+                height: 40,
+                width: 40,
                 decoration: BoxDecoration(
                   color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(13),
                 ),
                 child: const Icon(
                   Icons.description_rounded,
                   color: Colors.white,
-                  size: 22,
+                  size: 23,
                 ),
               ),
               const SizedBox(width: 11),
               const Text(
                 'DocuFlow',
                 style: TextStyle(
-                  fontSize: 20,
+                  fontSize: 21,
                   fontWeight: FontWeight.w800,
                   color: AppColors.textPrimary,
-                  letterSpacing: -0.5,
+                  letterSpacing: -0.6,
                 ),
               ),
             ],
@@ -264,17 +316,19 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         body: IndexedStack(
           index: _selectedIndex,
-          children: [_buildHome(), const FilesScreen(), const SettingsScreen()],
+          children: [
+            _buildHome(),
+            const FilesScreen(),
+            const SettingsScreen(),
+          ],
         ),
         bottomNavigationBar: NavigationBar(
           backgroundColor: AppColors.surface,
-          elevation: 8,
-          height: 68,
+          elevation: 0,
+          height: 70,
           selectedIndex: _selectedIndex,
           onDestinationSelected: (index) {
-            setState(() {
-              _selectedIndex = index;
-            });
+            setState(() => _selectedIndex = index);
           },
           destinations: const [
             NavigationDestination(
@@ -307,18 +361,18 @@ class _HomeScreenState extends State<HomeScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Your documents,',
+              'Everything for your',
               style: TextStyle(
-                fontSize: 27,
+                fontSize: 25,
                 fontWeight: FontWeight.w800,
                 color: AppColors.textPrimary,
                 letterSpacing: -0.8,
               ),
             ),
             const Text(
-              'all in one place.',
+              'documents.',
               style: TextStyle(
-                fontSize: 27,
+                fontSize: 25,
                 fontWeight: FontWeight.w800,
                 color: AppColors.primary,
                 letterSpacing: -0.8,
@@ -326,32 +380,37 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Scan, convert and manage your documents easily.',
-              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              'Scan, convert and organize your files with ease.',
+              style: TextStyle(
+                fontSize: 13,
+                color: AppColors.textSecondary,
+              ),
             ),
 
             const SizedBox(height: 25),
 
             _buildScanCard(),
 
-            const SizedBox(height: 22),
+            const SizedBox(height: 28),
 
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Quick actions',
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                const Expanded(
+                  child: Text(
+                    'Quick actions',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                 ),
                 Text(
-                  '6 tools',
-                  style: TextStyle(
+                  '${tools.length} tools',
+                  style: const TextStyle(
                     fontSize: 12,
                     color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -363,43 +422,48 @@ class _HomeScreenState extends State<HomeScreen> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: tools.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              gridDelegate:
+                  const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
-                childAspectRatio: 1.48,
+                childAspectRatio: 1.55,
               ),
               itemBuilder: (context, index) {
-                final tool = tools[index];
-                return _buildToolCard(tool);
+                return _buildToolCard(tools[index]);
               },
             ),
 
-            const SizedBox(height: 27),
+            const SizedBox(height: 28),
 
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Recent documents',
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                const Expanded(
+                  child: Text(
+                    'Recent documents',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                 ),
                 TextButton(
                   onPressed: () {
-                    setState(() {
-                      _selectedIndex = 1;
-                    });
+                    setState(() => _selectedIndex = 1);
                   },
-                  child: const Text('See all'),
+                  child: const Text(
+                    'See all',
+                    style: TextStyle(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ],
             ),
 
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
 
             _buildRecentEmptyState(),
           ],
@@ -411,23 +475,34 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildScanCard() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(21),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF24566A), Color(0xFF397D83)],
+          colors: [
+            AppColors.primaryDark,
+            AppColors.primary,
+            Color(0xFF388C7F),
+          ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(23),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.17),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: Stack(
         children: [
           Positioned(
-            right: -12,
-            top: -12,
+            right: -15,
+            top: -15,
             child: Icon(
               Icons.document_scanner_rounded,
-              size: 115,
+              size: 125,
               color: Colors.white.withValues(alpha: 0.09),
             ),
           ),
@@ -436,8 +511,8 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
+                  horizontal: 11,
+                  vertical: 7,
                 ),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.15),
@@ -448,41 +523,53 @@ class _HomeScreenState extends State<HomeScreen> {
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.2,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.3,
                   ),
                 ),
               ),
-              const SizedBox(height: 17),
+              const SizedBox(height: 19),
               const Text(
-                'Scan your\nnext document',
+                'Paper to PDF.\nMade simple.',
                 style: TextStyle(
-                  fontSize: 23,
+                  fontSize: 25,
                   height: 1.2,
                   fontWeight: FontWeight.w800,
                   color: Colors.white,
+                  letterSpacing: -0.5,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 9),
               const Text(
-                'Turn paper documents into digital files.',
-                style: TextStyle(fontSize: 12, color: Colors.white70),
+                'Create digital documents from your images.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.white70,
+                ),
               ),
-              const SizedBox(height: 19),
+              const SizedBox(height: 20),
               ElevatedButton.icon(
-                onPressed: () => openFeature('Document Scan'),
-                icon: const Icon(Icons.camera_alt_rounded, size: 18),
-                label: const Text('Start scanning'),
+                onPressed: () => openFeature('Image to PDF'),
+                icon: const Icon(
+                  Icons.add_photo_alternate_rounded,
+                  size: 18,
+                ),
+                label: const Text('Create PDF'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.white,
-                  foregroundColor: AppColors.primary,
+                  foregroundColor: AppColors.primaryDark,
                   elevation: 0,
+                  minimumSize: const Size(145, 45),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 17,
                     vertical: 12,
                   ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
+                  ),
+                  textStyle: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
                   ),
                 ),
               ),
@@ -501,21 +588,28 @@ class _HomeScreenState extends State<HomeScreen> {
         borderRadius: BorderRadius.circular(17),
         onTap: () => openFeature(tool.title),
         child: Container(
-          padding: const EdgeInsets.all(13),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 13,
+          ),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(17),
-            border: Border.all(color: Colors.grey.withValues(alpha: 0.14)),
+            border: Border.all(color: AppColors.border),
           ),
           child: Row(
             children: [
               Container(
-                width: 42,
-                height: 42,
+                width: 43,
+                height: 43,
                 decoration: BoxDecoration(
                   color: tool.color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(13),
                 ),
-                child: Icon(tool.icon, color: tool.color, size: 22),
+                child: Icon(
+                  tool.icon,
+                  color: tool.color,
+                  size: 22,
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -533,13 +627,14 @@ class _HomeScreenState extends State<HomeScreen> {
                         color: AppColors.textPrimary,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 5),
                     Text(
                       tool.subtitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 10,
+                        height: 1.3,
                         color: AppColors.textSecondary,
                       ),
                     ),
@@ -556,39 +651,42 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildRecentEmptyState() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 27),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 20,
+        vertical: 25,
+      ),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.grey.withValues(alpha: 0.14)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         children: [
           Container(
-            width: 57,
-            height: 57,
-            decoration: BoxDecoration(
-              color: AppColors.secondary.withValues(alpha: 0.12),
+            width: 60,
+            height: 60,
+            decoration: const BoxDecoration(
+              color: AppColors.primaryLight,
               shape: BoxShape.circle,
             ),
             child: const Icon(
               Icons.folder_open_rounded,
-              size: 27,
+              size: 29,
               color: AppColors.primary,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 13),
           const Text(
-            'Nothing here yet',
+            'No recent documents',
             style: TextStyle(
               fontSize: 14,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w800,
               color: AppColors.textPrimary,
             ),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 6),
           const Text(
-            'Your created and imported documents\nwill appear here.',
+            'Your created and imported PDFs\nwill appear here.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 11,
@@ -596,7 +694,7 @@ class _HomeScreenState extends State<HomeScreen> {
               color: AppColors.textSecondary,
             ),
           ),
-          const SizedBox(height: 13),
+          const SizedBox(height: 12),
           TextButton.icon(
             onPressed: () => openFeature('Image to PDF'),
             icon: const Icon(Icons.add_rounded, size: 18),
@@ -625,17 +723,29 @@ class _ToolData {
 class FeaturePlaceholderScreen extends StatelessWidget {
   final String title;
 
-  const FeaturePlaceholderScreen({super.key, required this.title});
+  const FeaturePlaceholderScreen({
+    super.key,
+    required this.title,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: Text(title),
+      ),
       body: Center(
-        child: Text(
-          '$title feature will be implemented in the next phase.',
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 16, color: AppColors.textSecondary),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            '$title feature will be implemented in the next phase.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 16,
+              color: AppColors.textSecondary,
+            ),
+          ),
         ),
       ),
     );
