@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_to_pdf_converter/features/files/files_screen.dart';
 
+import '../import_pdf/import_pdf_screen.dart';
 import '../image_to_pdf/image_to_pdf_screen.dart';
-import '../files/files_screen.dart';
 import '../settings/settings_screen.dart';
 import '../../core/theme/app_colors.dart';
 
@@ -16,6 +17,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   bool isRated = false;
   int _selectedIndex = 0;
+  final GlobalKey<FilesScreenState> _filesKey = GlobalKey<FilesScreenState>();
 
   final List<_ToolData> tools = const [
     _ToolData(
@@ -63,6 +65,23 @@ class _HomeScreenState extends State<HomeScreen> {
       await Navigator.of(
         context,
       ).push(MaterialPageRoute(builder: (context) => const ImageToPdfScreen()));
+
+      return;
+    }
+
+    if (title == 'Import PDF') {
+      await Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (context) => const ImportPdfScreen()));
+
+      if (!mounted) return;
+
+      final filesState = _filesKey.currentState;
+
+      if (filesState != null) {
+        await filesState.refresh();
+      }
+
       return;
     }
 
@@ -309,7 +328,11 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         body: IndexedStack(
           index: _selectedIndex,
-          children: [_buildHome(), const FilesScreen(), const SettingsScreen()],
+          children: [
+            _buildHome(),
+            FilesScreen(key: _filesKey),
+            const SettingsScreen(),
+          ],
         ),
         bottomNavigationBar: NavigationBar(
           backgroundColor: AppColors.surface,
@@ -318,6 +341,10 @@ class _HomeScreenState extends State<HomeScreen> {
           selectedIndex: _selectedIndex,
           onDestinationSelected: (index) {
             setState(() => _selectedIndex = index);
+
+            if (index == 1) {
+              _filesKey.currentState?.refresh();
+            }
           },
           destinations: const [
             NavigationDestination(
@@ -436,6 +463,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 TextButton(
                   onPressed: () {
                     setState(() => _selectedIndex = 1);
+                    _filesKey.currentState?.refresh();
                   },
                   child: const Text(
                     'See all',

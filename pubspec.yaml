@@ -41,6 +41,7 @@ dependencies:
   open_filex: ^5.0.0
   image: ^4.15.1
   cross_file: ^0.3.5+5
+  file_picker: ^13.6.3
 
 dev_dependencies:
   flutter_test:

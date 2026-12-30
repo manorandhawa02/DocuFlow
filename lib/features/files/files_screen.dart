@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:cross_file/cross_file.dart';
 
 import '../../core/services/document_storage_service.dart';
 import '../../core/theme/app_colors.dart';
@@ -13,10 +12,10 @@ class FilesScreen extends StatefulWidget {
   const FilesScreen({super.key});
 
   @override
-  State<FilesScreen> createState() => _FilesScreenState();
+  FilesScreenState createState() => FilesScreenState();
 }
 
-class _FilesScreenState extends State<FilesScreen> {
+class FilesScreenState extends State<FilesScreen> {
   static const Color borderColor = Color(0xFFE4EAF0);
   static const Color iconBackground = Color(0xFFE8F0F4);
 
@@ -33,6 +32,15 @@ class _FilesScreenState extends State<FilesScreen> {
   void initState() {
     super.initState();
     _loadFiles();
+  }
+
+  // --------------------------------------------------
+  // PUBLIC REFRESH METHOD
+  // --------------------------------------------------
+
+  Future<void> refresh() async {
+    if (!mounted) return;
+    await _loadFiles();
   }
 
   // --------------------------------------------------
@@ -234,10 +242,6 @@ class _FilesScreenState extends State<FilesScreen> {
   }
 
   // --------------------------------------------------
-  // FILE OPTIONS
-  // --------------------------------------------------
-
-  // --------------------------------------------------
   // FILTER DOCUMENTS
   // --------------------------------------------------
 
@@ -248,7 +252,6 @@ class _FilesScreenState extends State<FilesScreen> {
       final name = file.uri.pathSegments.last.toLowerCase();
 
       final matchesSearch = name.contains(query);
-
       final isFavorite = favoritePaths.contains(file.path);
 
       final matchesTab =
@@ -331,7 +334,7 @@ class _FilesScreenState extends State<FilesScreen> {
         actions: [
           IconButton(
             tooltip: 'Refresh documents',
-            onPressed: _loadFiles,
+            onPressed: refresh,
             icon: const Icon(Icons.refresh_rounded),
           ),
           const SizedBox(width: 8),
@@ -500,17 +503,14 @@ class _FilesScreenState extends State<FilesScreen> {
             const SizedBox(height: 12),
             Text(errorMessage!, textAlign: TextAlign.center),
             const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: _loadFiles,
-              child: const Text('Try Again'),
-            ),
+            ElevatedButton(onPressed: refresh, child: const Text('Try Again')),
           ],
         ),
       );
     }
 
     return RefreshIndicator(
-      onRefresh: _loadFiles,
+      onRefresh: refresh,
       child: visibleFiles.isEmpty
           ? ListView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -522,7 +522,6 @@ class _FilesScreenState extends State<FilesScreen> {
               separatorBuilder: (_, _) => const SizedBox(height: 10),
               itemBuilder: (context, index) {
                 final file = visibleFiles[index];
-
                 return _buildFileCard(file);
               },
             ),
