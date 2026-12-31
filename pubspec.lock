@@ -145,6 +145,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.9"
+  cupertino_ui:
+    dependency: transitive
+    description:
+      name: cupertino_ui
+      sha256: "97e193a476a8aae209594f9378dfffe4912ab9a4fe9616a8caacdcb788a8133f"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.1.8"
   dbus:
     dependency: transitive
     description:
@@ -153,6 +161,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.8.1"
+  extension:
+    dependency: transitive
+    description:
+      name: extension
+      sha256: "1d6cc5a2d173407284780b68fd94f2b547184d4190ca7dbf6d0bf43eb43c29d8"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0"
   fake_async:
     dependency: transitive
     description:
@@ -286,6 +302,11 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.0.0"
+  flutter_localizations:
+    dependency: transitive
+    description: flutter
+    source: sdk
+    version: "0.0.0"
   flutter_native_splash:
     dependency: "direct dev"
     description:
@@ -416,6 +437,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.2.2"
+  intl:
+    dependency: transitive
+    description:
+      name: intl
+      sha256: "1ca20c894b1717686a2319b8548763d812bc0aabdac580420a44c5178c57a867"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.20.3"
   jni:
     dependency: transitive
     description:
@@ -504,6 +533,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.13.0"
+  material_ui:
+    dependency: transitive
+    description:
+      name: material_ui
+      sha256: "78e38fa3f51c5210da9f4880a5ced6104286d03bec9852bc36339f204e80c626"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.14.0"
   meta:
     dependency: transitive
     description:
@@ -616,6 +653,30 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.14.0"
+  pdf_manipulator:
+    dependency: "direct main"
+    description:
+      name: pdf_manipulator
+      sha256: b3a9bae7d8290ea1fbb5ce523e12774274146b2c1a1b7d31141781041d1f6e94
+      url: "https://pub.dev"
+    source: hosted
+    version: "6.0.9"
+  pdf_widget_wrapper:
+    dependency: transitive
+    description:
+      name: pdf_widget_wrapper
+      sha256: b7d53104b28be5f2b6038cb9e99c055c017654253d8f7408018afeee236773da
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.5"
+  pdfx:
+    dependency: "direct main"
+    description:
+      name: pdfx
+      sha256: "13c56d8ba4a7bc1e4f8f2e9cc043a6644430dfba4d5b5691f7d965147a578ad0"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.11.1"
   petitparser:
     dependency: transitive
     description:
@@ -624,6 +685,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "7.0.2"
+  photo_view:
+    dependency: transitive
+    description:
+      name: photo_view
+      sha256: "1fc3d970a91295fbd1364296575f854c9863f225505c28c46e0a03e48960c75e"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.15.0"
   platform:
     dependency: transitive
     description:
@@ -648,6 +717,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.5.4"
+  printing:
+    dependency: "direct main"
+    description:
+      name: printing
+      sha256: a9be3bc01583678c41d7fdae3e2158fa8c30cad18eff497cf2615e71b55c262b
+      url: "https://pub.dev"
+    source: hosted
+    version: "6.0.0"
   pub_semver:
     dependency: transitive
     description:
@@ -725,6 +802,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.4.1"
+  synchronized:
+    dependency: transitive
+    description:
+      name: synchronized
+      sha256: "3a36b5dba31187941b52b68e13311f0d8c1b638b2864af50eaf2f91d249d072a"
+      url: "https://pub.dev"
+    source: hosted
+    version: "3.6.1+3"
   term_glyph:
     dependency: transitive
     description:
@@ -757,6 +842,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.3.1"
+  universal_platform:
+    dependency: transitive
+    description:
+      name: universal_platform
+      sha256: "64e16458a0ea9b99260ceb5467a214c1f298d647c659af1bff6d3bf82536b1ec"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.1.0"
   url_launcher_linux:
     dependency: transitive
     description:

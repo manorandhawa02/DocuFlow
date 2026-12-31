@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_to_pdf_converter/features/files/files_screen.dart';
 
+import '../compress_pdf/compress_pdf_screen.dart';
+import '../merge_pdf/merge_pdf_screen.dart';
 import '../import_pdf/import_pdf_screen.dart';
 import '../image_to_pdf/image_to_pdf_screen.dart';
 import '../settings/settings_screen.dart';
 import '../../core/theme/app_colors.dart';
+import '../pdf_to_jpg/pdf_to_jpg_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -82,6 +85,42 @@ class _HomeScreenState extends State<HomeScreen> {
         await filesState.refresh();
       }
 
+      return;
+    }
+
+    if (title == 'Merge PDF') {
+      final result = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(builder: (context) => const MergePdfScreen()),
+      );
+
+      if (!mounted) return;
+
+      if (result == true) {
+        await _filesKey.currentState?.refresh();
+      }
+
+      return;
+    }
+
+    if (title == 'Compress PDF') {
+      final result = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(builder: (context) => const CompressPdfScreen()),
+      );
+
+      if (!mounted) return;
+
+      if (result == true) {
+        await _filesKey.currentState?.refresh();
+      }
+
+      return;
+    }
+
+    if (title == 'PDF to JPG') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const PdfToJpgScreen()),
+      );
       return;
     }
 

@@ -42,6 +42,9 @@ dependencies:
   image: ^4.15.1
   cross_file: ^0.3.5+5
   file_picker: ^13.6.3
+  pdf_manipulator: ^6.0.9
+  pdfx: ^2.11.1
+  printing: ^6.0.0
 
 dev_dependencies:
   flutter_test:
