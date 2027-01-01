@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_to_pdf_converter/features/files/files_screen.dart';
 
+import '../scanner/scanner_screen.dart';
+import '../print_pdf/print_pdf_screen.dart';
 import '../compress_pdf/compress_pdf_screen.dart';
 import '../merge_pdf/merge_pdf_screen.dart';
 import '../import_pdf/import_pdf_screen.dart';
@@ -120,6 +122,22 @@ class _HomeScreenState extends State<HomeScreen> {
       Navigator.push(
         context,
         MaterialPageRoute(builder: (context) => const PdfToJpgScreen()),
+      );
+      return;
+    }
+
+    if (title == 'Print PDF') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const PrintPdfScreen()),
+      );
+      return;
+    }
+
+    if (title == 'Document Scanner') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const ScannerScreen()),
       );
       return;
     }
