@@ -39,6 +39,10 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
     }
   }
 
+  // --------------------------------------------------
+  // PICK PDF
+  // --------------------------------------------------
+
   Future<void> _pickPdf() async {
     if (_isCompressing) return;
 
@@ -69,11 +73,13 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
         return;
       }
 
+      final fileSize = await file.length();
+
       if (!mounted) return;
 
       setState(() {
         _selectedFile = file;
-        _originalSize = file.lengthSync();
+        _originalSize = fileSize;
         _compressedSize = null;
         _savedFileName = null;
       });
@@ -82,9 +88,15 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
     }
   }
 
+  // --------------------------------------------------
+  // VALIDATE PDF
+  // --------------------------------------------------
+
   Future<bool> _isValidPdf(File file) async {
     try {
-      if (await file.length() < 5) return false;
+      if (!await file.exists() || await file.length() < 5) {
+        return false;
+      }
 
       final handle = await file.open(mode: FileMode.read);
 
@@ -116,35 +128,40 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
 
     if (_isCompressing) return;
 
-    if (!await inputFile.exists()) {
-      _showMessage('Selected PDF no longer exists.');
-      return;
-    }
-
     setState(() {
       _isCompressing = true;
-      _compressedSize = null;
       _savedFileName = null;
+      _compressedSize = null;
     });
-
-    final originalSize = await inputFile.length();
 
     Pdf? pdf;
     FileSink? outputSink;
     File? outputFile;
 
     try {
+      if (!await inputFile.exists()) {
+        throw Exception('The selected PDF could not be found.');
+      }
+
+      final originalSize = await inputFile.length();
+
+      if (originalSize == 0 || !await _isValidPdf(inputFile)) {
+        throw Exception('The selected file is not a valid PDF.');
+      }
+
       final directory = await DocumentStorageService.getDirectory();
 
-      final originalName = inputFile.uri.pathSegments.last.replaceAll(
-        RegExp(r'\.pdf$', caseSensitive: false),
-        '',
+      final originalName = _sanitizeFileName(
+        inputFile.uri.pathSegments.last.replaceFirst(
+          RegExp(r'\.pdf$', caseSensitive: false),
+          '',
+        ),
       );
 
-      final safeName = _sanitizeFileName(originalName);
+      // Generate a unique output filename.
       final outputName = await _getUniqueFileName(
         directory,
-        '${safeName}_compressed.pdf',
+        '${originalName}_compressed.pdf',
       );
 
       outputFile = File('${directory.path}/$outputName');
@@ -152,9 +169,14 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
       pdf = Pdf();
 
       final input = PdfFile(inputFile);
+
       outputSink = await FileSink.open(outputFile);
 
-      await pdf.compress(input, outputSink, images: _imagePolicy);
+      await pdf.compress(
+        input,
+        outputSink,
+        images: _imagePolicy,
+      );
 
       await outputSink.close();
       outputSink = null;
@@ -162,18 +184,32 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
       await pdf.dispose();
       pdf = null;
 
-      final newSize = await outputFile.length();
+      // Verify the generated PDF.
+      if (!await outputFile.exists()) {
+        throw Exception('The compressed PDF was not created.');
+      }
+
+      final compressedSize = await outputFile.length();
+
+      if (compressedSize == 0 ||
+          !await _isValidPdf(outputFile)) {
+        throw Exception('The generated PDF is invalid or empty.');
+      }
 
       if (!mounted) return;
 
       setState(() {
         _originalSize = originalSize;
-        _compressedSize = newSize;
+        _compressedSize = compressedSize;
         _savedFileName = outputName;
         _isCompressing = false;
       });
 
-      _showSuccessDialog(outputName, originalSize, newSize);
+      _showSuccessDialog(
+        outputName,
+        originalSize,
+        compressedSize,
+      );
     } catch (e) {
       try {
         await outputSink?.close();
@@ -217,6 +253,7 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
     String originalName,
   ) async {
     final dotIndex = originalName.lastIndexOf('.');
+
     final baseName = originalName.substring(0, dotIndex);
 
     var candidate = originalName;
@@ -231,6 +268,24 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
   }
 
   // --------------------------------------------------
+  // COMPRESSION RESULT TEXT
+  // --------------------------------------------------
+
+  String _getDifferenceText(int original, int compressed) {
+    final difference = original - compressed;
+
+    if (difference > 0) {
+      return '${_formatSize(difference)} saved';
+    }
+
+    if (difference < 0) {
+      return '${_formatSize(difference.abs())} larger';
+    }
+
+    return 'No size change';
+  }
+
+  // --------------------------------------------------
   // SUCCESS DIALOG
   // --------------------------------------------------
 
@@ -240,7 +295,7 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
     int compressed,
   ) {
     final colors = Theme.of(context).colorScheme;
-    final saved = original - compressed;
+    final difference = original - compressed;
 
     showDialog<void>(
       context: context,
@@ -290,8 +345,12 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
               _resultRow('Original size', _formatSize(original)),
               _resultRow('New size', _formatSize(compressed)),
               _resultRow(
-                'Space saved',
-                saved > 0 ? _formatSize(saved) : 'No reduction',
+                difference > 0
+                    ? 'Space saved'
+                    : difference < 0
+                        ? 'Size increased'
+                        : 'Size difference',
+                _getDifferenceText(original, compressed),
               ),
               const SizedBox(height: 18),
               SizedBox(
@@ -311,6 +370,10 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
       },
     );
   }
+
+  // --------------------------------------------------
+  // RESULT ROW
+  // --------------------------------------------------
 
   Widget _resultRow(String label, String value) {
     final colors = Theme.of(context).colorScheme;
@@ -392,21 +455,13 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildIntroCard(),
-
                     const SizedBox(height: 25),
-
                     _sectionHeading('Select document'),
-
                     const SizedBox(height: 13),
-
                     _buildFileSelector(),
-
                     const SizedBox(height: 26),
-
                     _sectionHeading('Compression level'),
-
                     const SizedBox(height: 7),
-
                     Text(
                       'Choose the balance between image quality and file size.',
                       style: TextStyle(
@@ -414,42 +469,34 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
                         color: colors.onSurfaceVariant,
                       ),
                     ),
-
                     const SizedBox(height: 15),
-
                     _buildLevelCard(
                       CompressionLevel.high,
                       'High compression',
                       'Smaller files, lower image resolution',
                       Icons.compress_rounded,
                     ),
-
                     const SizedBox(height: 10),
-
                     _buildLevelCard(
                       CompressionLevel.medium,
                       'Medium compression',
                       'Balanced quality and file size',
                       Icons.tune_rounded,
                     ),
-
                     const SizedBox(height: 10),
-
                     _buildLevelCard(
                       CompressionLevel.low,
                       'Low compression',
                       'Higher image quality, larger files',
                       Icons.high_quality_rounded,
                     ),
-
                     const SizedBox(height: 24),
-
-                    if (_compressedSize != null) _buildPreviousResult(),
+                    if (_compressedSize != null)
+                      _buildPreviousResult(),
                   ],
                 ),
               ),
             ),
-
             _buildBottomButton(),
           ],
         ),
@@ -480,7 +527,10 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
       padding: const EdgeInsets.all(21),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [AppColors.primaryDark, AppColors.primary],
+          colors: [
+            AppColors.primaryDark,
+            AppColors.primary,
+          ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -544,7 +594,9 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
           color: colors.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: file == null ? colors.outline : AppColors.primary,
+            color: file == null
+                ? colors.outline
+                : AppColors.primary,
           ),
         ),
         child: Row(
@@ -634,13 +686,19 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
               : colors.surface,
           borderRadius: BorderRadius.circular(15),
           border: Border.all(
-            color: selected ? AppColors.primary : colors.outline,
+            color: selected
+                ? AppColors.primary
+                : colors.outline,
             width: selected ? 1.5 : 1,
           ),
         ),
         child: Row(
           children: [
-            Icon(icon, color: AppColors.primary, size: 25),
+            Icon(
+              icon,
+              color: AppColors.primary,
+              size: 25,
+            ),
             const SizedBox(width: 13),
             Expanded(
               child: Column(
@@ -669,7 +727,9 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
               selected
                   ? Icons.radio_button_checked_rounded
                   : Icons.radio_button_off_rounded,
-              color: selected ? AppColors.primary : colors.onSurfaceVariant,
+              color: selected
+                  ? AppColors.primary
+                  : colors.onSurfaceVariant,
             ),
           ],
         ),
@@ -704,8 +764,22 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          _resultRow('Original', _formatSize(_originalSize ?? 0)),
-          _resultRow('Compressed', _formatSize(_compressedSize ?? 0)),
+          _resultRow(
+            'Original',
+            _formatSize(_originalSize ?? 0),
+          ),
+          _resultRow(
+            'Compressed',
+            _formatSize(_compressedSize ?? 0),
+          ),
+          _resultRow(
+            'Size difference',
+            _getDifferenceText(
+              _originalSize ?? 0,
+              _compressedSize ?? 0,
+            ),
+          ),
+          const SizedBox(height: 5),
           Text(
             _savedFileName ?? '',
             style: TextStyle(
@@ -723,14 +797,14 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
   // --------------------------------------------------
 
   Widget _buildBottomButton() {
-    final colors = Theme.of(context).colorScheme;
-
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 13, 20, 18),
       decoration: BoxDecoration(
-        color: colors.surface,
+        color: Theme.of(context).colorScheme.surface,
         border: Border(
-          top: BorderSide(color: colors.outline),
+          top: BorderSide(
+            color: Theme.of(context).colorScheme.outline,
+          ),
         ),
       ),
       child: SafeArea(
@@ -751,7 +825,9 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
                   )
                 : const Icon(Icons.compress_rounded),
             label: Text(
-              _isCompressing ? 'Compressing PDF...' : 'Compress PDF',
+              _isCompressing
+                  ? 'Compressing PDF...'
+                  : 'Compress PDF',
             ),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
