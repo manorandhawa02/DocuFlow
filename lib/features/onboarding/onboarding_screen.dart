@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
 import '../paywall/paywall_screen.dart';
 
 class OnboardingData {
@@ -65,7 +64,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void openPaywall() {
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (_) => const PaywallScreen()),
+      MaterialPageRoute(
+        builder: (_) => const PaywallScreen(),
+      ),
     );
   }
 
@@ -77,23 +78,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final isLastPage = currentPage == pages.length - 1;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 16,
+          ),
           child: Column(
             children: [
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: openPaywall,
-                  child: const Text(
+                  child: Text(
                     'Skip',
                     style: TextStyle(
-                      color: AppColors.textSecondary,
+                      color: colors.onSurfaceVariant,
                       fontSize: 15,
                     ),
                   ),
@@ -119,13 +123,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           height: 230,
                           width: 230,
                           decoration: BoxDecoration(
-                            color: AppColors.secondary.withValues(alpha: 0.12),
+                            color: colors.primary.withValues(
+                              alpha: 0.12,
+                            ),
                             borderRadius: BorderRadius.circular(45),
                           ),
                           child: Icon(
                             page.icon,
                             size: 110,
-                            color: AppColors.primary,
+                            color: colors.primary,
                           ),
                         ),
 
@@ -134,10 +140,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         Text(
                           page.title,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 26,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
+                            color: colors.onSurface,
                           ),
                         ),
 
@@ -146,10 +152,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         Text(
                           page.description,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             height: 1.6,
-                            color: AppColors.textSecondary,
+                            color: colors.onSurfaceVariant,
                           ),
                         ),
                       ],
@@ -169,8 +175,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     width: currentPage == index ? 25 : 8,
                     decoration: BoxDecoration(
                       color: currentPage == index
-                          ? AppColors.primary
-                          : AppColors.secondary.withValues(alpha: 0.35),
+                          ? colors.primary
+                          : colors.primary.withValues(alpha: 0.35),
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),

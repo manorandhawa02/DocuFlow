@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -26,18 +27,24 @@ class _SplashScreenState extends State<SplashScreen> {
 
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const LanguageScreen()),
+        MaterialPageRoute(
+          builder: (_) => const LanguageScreen(),
+        ),
       );
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: colors.surface,
       body: SafeArea(
         child: Stack(
           children: [
+            // Top decorative circle
             Positioned(
               top: -100,
               right: -100,
@@ -45,12 +52,15 @@ class _SplashScreenState extends State<SplashScreen> {
                 height: 260,
                 width: 260,
                 decoration: BoxDecoration(
-                  color: AppColors.secondary.withValues(alpha: 0.10),
+                  color: AppColors.secondary.withValues(
+                    alpha: isDark ? 0.08 : 0.10,
+                  ),
                   shape: BoxShape.circle,
                 ),
               ),
             ),
 
+            // Bottom decorative circle
             Positioned(
               bottom: -120,
               left: -100,
@@ -58,12 +68,15 @@ class _SplashScreenState extends State<SplashScreen> {
                 height: 280,
                 width: 280,
                 decoration: BoxDecoration(
-                  color: AppColors.accent.withValues(alpha: 0.10),
+                  color: AppColors.accent.withValues(
+                    alpha: isDark ? 0.07 : 0.10,
+                  ),
                   shape: BoxShape.circle,
                 ),
               ),
             ),
 
+            // App logo and name
             Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -117,13 +130,13 @@ class _SplashScreenState extends State<SplashScreen> {
 
                   const SizedBox(height: 30),
 
-                  const Text(
+                  Text(
                     'DocuFlow',
                     style: TextStyle(
                       fontSize: 34,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -1,
-                      color: AppColors.textPrimary,
+                      color: colors.onSurface,
                     ),
                   ),
 
@@ -132,10 +145,10 @@ class _SplashScreenState extends State<SplashScreen> {
                   Text(
                     AppConstants.appTagline,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       letterSpacing: 0.2,
-                      color: AppColors.textSecondary,
+                      color: colors.onSurfaceVariant,
                     ),
                   ),
 
@@ -145,10 +158,12 @@ class _SplashScreenState extends State<SplashScreen> {
                     width: 125,
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(10),
-                      child: const LinearProgressIndicator(
+                      child: LinearProgressIndicator(
                         minHeight: 4,
-                        backgroundColor: Color(0xFFE2E8ED),
-                        color: AppColors.primary,
+                        backgroundColor: colors.outline.withValues(
+                          alpha: 0.25,
+                        ),
+                        color: colors.primary,
                       ),
                     ),
                   ),
@@ -156,7 +171,8 @@ class _SplashScreenState extends State<SplashScreen> {
               ),
             ),
 
-            const Positioned(
+            // Bottom tagline
+            Positioned(
               bottom: 22,
               left: 0,
               right: 0,
@@ -167,7 +183,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 2,
-                  color: AppColors.textSecondary,
+                  color: colors.onSurfaceVariant,
                 ),
               ),
             ),

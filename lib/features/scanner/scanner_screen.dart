@@ -49,7 +49,9 @@ class _ScannerScreenState extends State<ScannerScreen> {
         _isScanning = false;
       });
 
-      _showMessage(e.message ?? 'Document scanning was unsuccessful.');
+      _showMessage(
+        e.message ?? 'Document scanning was unsuccessful.',
+      );
     } catch (e) {
       if (!mounted) return;
 
@@ -62,25 +64,26 @@ class _ScannerScreenState extends State<ScannerScreen> {
   }
 
   void _showMessage(String message) {
+    if (!mounted) return;
+
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    const primaryColor = Color(0xFF315C72);
+    final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9FC),
       appBar: AppBar(
         title: const Text(
           'Document Scanner',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF202B35),
-        elevation: 0,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -88,29 +91,34 @@ class _ScannerScreenState extends State<ScannerScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Scan Your Documents',
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF202B35),
+                  color: colors.onSurface,
                 ),
               ),
               const SizedBox(height: 9),
-              const Text(
+              Text(
                 'Capture paper documents and turn them into digital PDFs.',
-                style: TextStyle(fontSize: 14, color: Colors.black54),
+                style: TextStyle(
+                  fontSize: 14,
+                  color: colors.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 28),
+
+              // Scanner card
 
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(25),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: colors.surface,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: primaryColor.withValues(alpha: 0.2),
+                    color: colors.primary.withValues(alpha: 0.2),
                   ),
                 ),
                 child: Column(
@@ -119,29 +127,33 @@ class _ScannerScreenState extends State<ScannerScreen> {
                       height: 105,
                       width: 105,
                       decoration: BoxDecoration(
-                        color: primaryColor.withValues(alpha: 0.09),
+                        color: colors.primary.withValues(alpha: 0.09),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.document_scanner_outlined,
                         size: 55,
-                        color: primaryColor,
+                        color: colors.primary,
                       ),
                     ),
                     const SizedBox(height: 20),
-                    const Text(
+                    Text(
                       'Smart Document Scanner',
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.bold,
+                        color: colors.onSurface,
                       ),
                     ),
                     const SizedBox(height: 9),
-                    const Text(
+                    Text(
                       'Automatically detect document edges, crop pages, '
                       'and enhance scanned documents.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.black54, height: 1.5),
+                      style: TextStyle(
+                        color: colors.onSurfaceVariant,
+                        height: 1.5,
+                      ),
                     ),
                     const SizedBox(height: 25),
                     SizedBox(
@@ -160,16 +172,21 @@ class _ScannerScreenState extends State<ScannerScreen> {
                               )
                             : const Icon(Icons.camera_alt_outlined),
                         label: Text(
-                          _isScanning ? 'Opening Scanner...' : 'Start Scanning',
+                          _isScanning
+                              ? 'Opening Scanner...'
+                              : 'Start Scanning',
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: primaryColor,
-                          foregroundColor: Colors.white,
-                          disabledBackgroundColor: Colors.grey.shade400,
+                          backgroundColor: colors.primary,
+                          foregroundColor: colors.onPrimary,
+                          disabledBackgroundColor: colors.primary.withValues(
+                            alpha: 0.5,
+                          ),
+                          disabledForegroundColor: colors.onPrimary,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(13),
                           ),
@@ -182,23 +199,34 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
               const SizedBox(height: 25),
 
+              // Scanning progress
+
               if (_isScanning)
-                const Center(
+                Center(
                   child: Column(
                     children: [
-                      CircularProgressIndicator(color: primaryColor),
-                      SizedBox(height: 12),
-                      Text('Waiting for scanner...'),
+                      CircularProgressIndicator(
+                        color: colors.primary,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Waiting for scanner...',
+                        style: TextStyle(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
                     ],
                   ),
                 ),
+
+              // Scan completed
 
               if (_pdfUri != null) ...[
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: colors.surface,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: Colors.green.withValues(alpha: 0.3),
@@ -207,15 +235,19 @@ class _ScannerScreenState extends State<ScannerScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      Row(
                         children: [
-                          Icon(Icons.check_circle, color: Colors.green),
-                          SizedBox(width: 9),
+                          const Icon(
+                            Icons.check_circle,
+                            color: Colors.green,
+                          ),
+                          const SizedBox(width: 9),
                           Text(
                             'Scan Completed',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 17,
+                              color: colors.onSurface,
                             ),
                           ),
                         ],
@@ -223,12 +255,16 @@ class _ScannerScreenState extends State<ScannerScreen> {
                       const SizedBox(height: 14),
                       Text(
                         'Pages scanned: ${_pageCount ?? "Available"}',
-                        style: const TextStyle(color: Colors.black54),
+                        style: TextStyle(
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                       const SizedBox(height: 8),
-                      const Text(
+                      Text(
                         'Your scanned PDF is ready for the next saving step.',
-                        style: TextStyle(color: Colors.black54),
+                        style: TextStyle(
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
@@ -237,9 +273,13 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
               const SizedBox(height: 25),
 
-              const Text(
+              Text(
                 'Scanner Features',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: colors.onSurface,
+                ),
               ),
               const SizedBox(height: 14),
 
@@ -265,17 +305,28 @@ class _ScannerScreenState extends State<ScannerScreen> {
     );
   }
 
-  Widget _featureTile(IconData icon, String title, String subtitle) {
+  Widget _featureTile(
+    IconData icon,
+    String title,
+    String subtitle,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: colors.outline),
       ),
       child: Row(
         children: [
-          Icon(icon, color: const Color(0xFF315C72), size: 27),
+          Icon(
+            icon,
+            color: colors.primary,
+            size: 27,
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -283,12 +334,18 @@ class _ScannerScreenState extends State<ScannerScreen> {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: colors.onSurface,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   subtitle,
-                  style: const TextStyle(color: Colors.black54, fontSize: 12),
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 12,
+                  ),
                 ),
               ],
             ),

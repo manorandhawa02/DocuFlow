@@ -24,8 +24,6 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
 
   bool _isMerging = false;
 
-  static const Color borderColor = Color(0xFFE4EAF0);
-
   @override
   void dispose() {
     _nameController.dispose();
@@ -166,28 +164,30 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
     Pdf? pdf;
 
     try {
-      // Confirm every selected document still exists.
       for (final file in _selectedFiles) {
         if (!await file.exists()) {
-          throw Exception('${file.uri.pathSegments.last} no longer exists.');
+          throw Exception(
+            '${file.uri.pathSegments.last} no longer exists.',
+          );
         }
       }
 
       final directory = await DocumentStorageService.getDirectory();
 
       final safeName = _sanitizeFileName(enteredName);
-      final uniqueName = await _getUniqueFileName(directory, '$safeName.pdf');
+      final uniqueName = await _getUniqueFileName(
+        directory,
+        '$safeName.pdf',
+      );
 
       outputFile = File('${directory.path}/$uniqueName');
 
-      // Prepare PDF inputs in the selected order.
       final inputs = _selectedFiles.map((file) => PdfFile(file)).toList();
 
       pdf = Pdf();
 
       outputSink = await FileSink.open(outputFile);
 
-      // Merge all selected documents.
       await pdf.merge(inputs, outputSink);
 
       await outputSink.close();
@@ -212,7 +212,6 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
         await pdf?.dispose();
       } catch (_) {}
 
-      // Remove incomplete output if merging failed.
       if (outputFile != null && await outputFile.exists()) {
         try {
           await outputFile.delete();
@@ -234,7 +233,10 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
   // --------------------------------------------------
 
   String _sanitizeFileName(String name) {
-    final cleaned = name.trim().replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+    final cleaned = name.trim().replaceAll(
+      RegExp(r'[\\/:*?"<>|]'),
+      '_',
+    );
 
     return cleaned.isEmpty ? 'Merged_Document' : cleaned;
   }
@@ -264,6 +266,8 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
   // --------------------------------------------------
 
   void _showSuccessDialog(String fileName) {
+    final colors = Theme.of(context).colorScheme;
+
     showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -279,32 +283,32 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
                 height: 68,
                 width: 68,
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.10),
+                  color: colors.primary.withValues(alpha: 0.10),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.check_circle_rounded,
-                  color: AppColors.primary,
+                  color: colors.primary,
                   size: 40,
                 ),
               ),
               const SizedBox(height: 18),
-              const Text(
+              Text(
                 'PDFs merged successfully!',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+                  color: colors.onSurface,
                 ),
               ),
               const SizedBox(height: 9),
               Text(
                 fileName,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: AppColors.textSecondary,
+                  color: colors.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 20),
@@ -334,7 +338,10 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 
@@ -362,8 +369,9 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text(
           'Merge PDF',
@@ -385,22 +393,22 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
 
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Selected documents',
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary,
+                              color: colors.onSurface,
                             ),
                           ),
                         ),
                         Text(
                           '${_selectedFiles.length} files',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
+                            color: colors.onSurfaceVariant,
                           ),
                         ),
                       ],
@@ -408,11 +416,11 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
 
                     const SizedBox(height: 7),
 
-                    const Text(
+                    Text(
                       'Drag documents to change their order.',
                       style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.textSecondary,
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
 
@@ -445,9 +453,9 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
                       icon: const Icon(Icons.add_rounded),
                       label: const Text('Add PDF Documents'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.primary,
+                        foregroundColor: colors.primary,
                         minimumSize: const Size(double.infinity, 50),
-                        side: const BorderSide(color: AppColors.primary),
+                        side: BorderSide(color: colors.primary),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(13),
                         ),
@@ -456,12 +464,12 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
 
                     const SizedBox(height: 25),
 
-                    const Text(
+                    Text(
                       'Output file name',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
+                        color: colors.onSurface,
                       ),
                     ),
 
@@ -474,18 +482,25 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
                         hintText: 'Enter document name',
                         suffixText: '.pdf',
                         filled: true,
-                        fillColor: AppColors.surface,
+                        fillColor: colors.surface,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 15,
                           vertical: 15,
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(13),
-                          borderSide: const BorderSide(color: borderColor),
+                          borderSide: BorderSide(color: colors.outline),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(13),
-                          borderSide: const BorderSide(color: borderColor),
+                          borderSide: BorderSide(color: colors.outline),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(13),
+                          borderSide: BorderSide(
+                            color: colors.primary,
+                            width: 1.5,
+                          ),
                         ),
                       ),
                     ),
@@ -511,7 +526,10 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
       padding: const EdgeInsets.all(21),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [AppColors.primaryDark, AppColors.primary],
+          colors: [
+            AppColors.primaryDark,
+            AppColors.primary,
+          ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -546,7 +564,11 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
           const Text(
             'Bring multiple documents together into one '
             'organized PDF. Choose their order before merging.',
-            style: TextStyle(fontSize: 12, height: 1.5, color: Colors.white70),
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.5,
+              color: Colors.white70,
+            ),
           ),
         ],
       ),
@@ -558,13 +580,18 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
   // --------------------------------------------------
 
   Widget _buildEmptyState() {
+    final colors = Theme.of(context).colorScheme;
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 20,
+        vertical: 30,
+      ),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: borderColor),
+        border: Border.all(color: colors.outline),
       ),
       child: Column(
         children: [
@@ -572,29 +599,32 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
             height: 75,
             width: 75,
             decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.09),
+              color: colors.primary.withValues(alpha: 0.09),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.picture_as_pdf_outlined,
               size: 37,
-              color: AppColors.primary,
+              color: colors.primary,
             ),
           ),
           const SizedBox(height: 15),
-          const Text(
+          Text(
             'No PDFs selected yet',
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: colors.onSurface,
             ),
           ),
           const SizedBox(height: 7),
-          const Text(
+          Text(
             'Add at least two PDF documents to combine them.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(
+              fontSize: 12,
+              color: colors.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -605,23 +635,32 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
   // FILE CARD
   // --------------------------------------------------
 
-  Widget _buildFileCard(File file, int index, {required Key key}) {
+  Widget _buildFileCard(
+    File file,
+    int index, {
+    required Key key,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+
     return Container(
       key: key,
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 12,
+      ),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: borderColor),
+        border: Border.all(color: colors.outline),
       ),
       child: Row(
         children: [
           ReorderableDragStartListener(
             index: index,
-            child: const Icon(
+            child: Icon(
               Icons.drag_indicator_rounded,
-              color: AppColors.textSecondary,
+              color: colors.onSurfaceVariant,
             ),
           ),
           const SizedBox(width: 10),
@@ -629,12 +668,12 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
             height: 43,
             width: 43,
             decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.09),
+              color: colors.primary.withValues(alpha: 0.09),
               borderRadius: BorderRadius.circular(11),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.picture_as_pdf_rounded,
-              color: AppColors.primary,
+              color: colors.primary,
               size: 25,
             ),
           ),
@@ -647,18 +686,18 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
                   file.uri.pathSegments.last,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: colors.onSurface,
                   ),
                 ),
                 const SizedBox(height: 5),
                 Text(
                   'PDF document • ${_formatSize(file)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.textSecondary,
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -683,11 +722,15 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
   // --------------------------------------------------
 
   Widget _buildBottomButton() {
+    final colors = Theme.of(context).colorScheme;
+
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 13, 20, 18),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: borderColor)),
+        color: colors.surface,
+        border: Border(
+          top: BorderSide(color: colors.outline),
+        ),
       ),
       child: SafeArea(
         top: false,
@@ -706,12 +749,14 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
                     ),
                   )
                 : const Icon(Icons.merge_type_rounded),
-            label: Text(_isMerging ? 'Merging PDFs...' : 'Merge Documents'),
+            label: Text(
+              _isMerging ? 'Merging PDFs...' : 'Merge Documents',
+            ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-              disabledBackgroundColor: AppColors.primary,
-              disabledForegroundColor: Colors.white,
+              backgroundColor: colors.primary,
+              foregroundColor: colors.onPrimary,
+              disabledBackgroundColor: colors.primary,
+              disabledForegroundColor: colors.onPrimary,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),

@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -16,9 +17,6 @@ class FilesScreen extends StatefulWidget {
 }
 
 class FilesScreenState extends State<FilesScreen> {
-  static const Color borderColor = Color(0xFFE4EAF0);
-  static const Color iconBackground = Color(0xFFE8F0F4);
-
   String selectedTab = 'All';
   String searchQuery = '';
 
@@ -27,6 +25,10 @@ class FilesScreenState extends State<FilesScreen> {
 
   bool isLoading = true;
   String? errorMessage;
+
+  // --------------------------------------------------
+  // INITIALIZATION
+  // --------------------------------------------------
 
   @override
   void initState() {
@@ -58,8 +60,9 @@ class FilesScreenState extends State<FilesScreen> {
     try {
       final directory = await DocumentStorageService.getDirectory();
 
-      // Load saved favorites.
-      final favoritesFile = File('${directory.path}/.docuflow_favorites.json');
+      final favoritesFile = File(
+        '${directory.path}/.docuflow_favorites.json',
+      );
 
       if (await favoritesFile.exists()) {
         try {
@@ -76,13 +79,13 @@ class FilesScreenState extends State<FilesScreen> {
         favoritePaths = {};
       }
 
-      // Load actual PDF files.
       final loadedFiles = await DocumentStorageService.getPdfFiles();
 
-      // Remove favorites that no longer exist.
       final existingPaths = loadedFiles.map((file) => file.path).toSet();
 
-      favoritePaths.removeWhere((path) => !existingPaths.contains(path));
+      favoritePaths.removeWhere(
+        (path) => !existingPaths.contains(path),
+      );
 
       await _saveFavorites();
 
@@ -110,7 +113,9 @@ class FilesScreenState extends State<FilesScreen> {
     try {
       final directory = await DocumentStorageService.getDirectory();
 
-      final favoritesFile = File('${directory.path}/.docuflow_favorites.json');
+      final favoritesFile = File(
+        '${directory.path}/.docuflow_favorites.json',
+      );
 
       await favoritesFile.writeAsString(
         jsonEncode(favoritePaths.toList()),
@@ -183,7 +188,10 @@ class FilesScreenState extends State<FilesScreen> {
       }
 
       await SharePlus.instance.share(
-        ShareParams(files: [XFile(file.path)], text: 'Shared from DocuFlow'),
+        ShareParams(
+          files: [XFile(file.path)],
+          text: 'Shared from DocuFlow',
+        ),
       );
     } catch (e) {
       _showMessage('Unable to share PDF: $e');
@@ -195,14 +203,21 @@ class FilesScreenState extends State<FilesScreen> {
   // --------------------------------------------------
 
   Future<void> _deleteFile(File file) async {
+    final colors = Theme.of(context).colorScheme;
+
     final shouldDelete = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Delete document?'),
+          backgroundColor: colors.surface,
+          title: Text(
+            'Delete document?',
+            style: TextStyle(color: colors.onSurface),
+          ),
           content: Text(
             'Are you sure you want to delete '
             '${file.uri.pathSegments.last}?',
+            style: TextStyle(color: colors.onSurfaceVariant),
           ),
           actions: [
             TextButton(
@@ -215,7 +230,9 @@ class FilesScreenState extends State<FilesScreen> {
               onPressed: () {
                 Navigator.pop(dialogContext, true);
               },
-              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.red,
+              ),
               child: const Text('Delete'),
             ),
           ],
@@ -312,7 +329,10 @@ class FilesScreenState extends State<FilesScreen> {
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 
@@ -322,10 +342,11 @@ class FilesScreenState extends State<FilesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final visibleFiles = filteredFiles;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: colors.surfaceContainerLowest,
       appBar: AppBar(
         title: const Text(
           'My Documents',
@@ -345,10 +366,14 @@ class FilesScreenState extends State<FilesScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'All your documents in one place',
-              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              style: TextStyle(
+                fontSize: 13,
+                color: colors.onSurfaceVariant,
+              ),
             ),
+
             const SizedBox(height: 22),
 
             // SEARCH
@@ -360,13 +385,13 @@ class FilesScreenState extends State<FilesScreen> {
               },
               decoration: InputDecoration(
                 hintText: 'Search documents...',
-                hintStyle: const TextStyle(
-                  color: AppColors.textSecondary,
+                hintStyle: TextStyle(
+                  color: colors.onSurfaceVariant,
                   fontSize: 14,
                 ),
-                prefixIcon: const Icon(
+                prefixIcon: Icon(
                   Icons.search_rounded,
-                  color: AppColors.textSecondary,
+                  color: colors.onSurfaceVariant,
                 ),
                 suffixIcon: searchQuery.isNotEmpty
                     ? IconButton(
@@ -379,15 +404,17 @@ class FilesScreenState extends State<FilesScreen> {
                       )
                     : null,
                 filled: true,
-                fillColor: AppColors.surface,
-                contentPadding: const EdgeInsets.symmetric(vertical: 15),
+                fillColor: colors.surface,
+                contentPadding: const EdgeInsets.symmetric(
+                  vertical: 15,
+                ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(15),
-                  borderSide: const BorderSide(color: borderColor),
+                  borderSide: BorderSide(color: colors.outline),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(15),
-                  borderSide: const BorderSide(color: borderColor),
+                  borderSide: BorderSide(color: colors.outline),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(15),
@@ -417,14 +444,18 @@ class FilesScreenState extends State<FilesScreen> {
                       },
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 180),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 12,
+                        ),
                         decoration: BoxDecoration(
                           color: selected
                               ? AppColors.primary
-                              : AppColors.surface,
+                              : colors.surface,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: selected ? AppColors.primary : borderColor,
+                            color: selected
+                                ? AppColors.primary
+                                : colors.outline,
                           ),
                         ),
                         alignment: Alignment.center,
@@ -433,7 +464,7 @@ class FilesScreenState extends State<FilesScreen> {
                           style: TextStyle(
                             color: selected
                                 ? Colors.white
-                                : AppColors.textSecondary,
+                                : colors.onSurfaceVariant,
                             fontWeight: FontWeight.w700,
                             fontSize: 13,
                           ),
@@ -450,20 +481,20 @@ class FilesScreenState extends State<FilesScreen> {
             // SECTION HEADING
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Your Documents',
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
+                      color: colors.onSurface,
                     ),
                   ),
                 ),
                 Text(
                   '${visibleFiles.length} files',
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
@@ -474,7 +505,9 @@ class FilesScreenState extends State<FilesScreen> {
             const SizedBox(height: 14),
 
             // DOCUMENT LIST
-            Expanded(child: _buildDocumentContent(visibleFiles)),
+            Expanded(
+              child: _buildDocumentContent(visibleFiles),
+            ),
           ],
         ),
       ),
@@ -486,8 +519,12 @@ class FilesScreenState extends State<FilesScreen> {
   // --------------------------------------------------
 
   Widget _buildDocumentContent(List<File> visibleFiles) {
+    final colors = Theme.of(context).colorScheme;
+
     if (isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(
+        child: CircularProgressIndicator(),
+      );
     }
 
     if (errorMessage != null) {
@@ -501,9 +538,16 @@ class FilesScreenState extends State<FilesScreen> {
               color: Colors.redAccent,
             ),
             const SizedBox(height: 12),
-            Text(errorMessage!, textAlign: TextAlign.center),
+            Text(
+              errorMessage!,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: colors.onSurface),
+            ),
             const SizedBox(height: 16),
-            ElevatedButton(onPressed: refresh, child: const Text('Try Again')),
+            ElevatedButton(
+              onPressed: refresh,
+              child: const Text('Try Again'),
+            ),
           ],
         ),
       );
@@ -514,7 +558,12 @@ class FilesScreenState extends State<FilesScreen> {
       child: visibleFiles.isEmpty
           ? ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              children: [SizedBox(height: 400, child: _buildEmptyState())],
+              children: [
+                SizedBox(
+                  height: 400,
+                  child: _buildEmptyState(),
+                ),
+              ],
             )
           : ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -533,6 +582,7 @@ class FilesScreenState extends State<FilesScreen> {
   // --------------------------------------------------
 
   Widget _buildFileCard(File file) {
+    final colors = Theme.of(context).colorScheme;
     final isFavorite = favoritePaths.contains(file.path);
 
     return InkWell(
@@ -541,9 +591,9 @@ class FilesScreenState extends State<FilesScreen> {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: colors.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: borderColor),
+          border: Border.all(color: colors.outline),
         ),
         child: Row(
           children: [
@@ -551,7 +601,7 @@ class FilesScreenState extends State<FilesScreen> {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: iconBackground,
+                color: AppColors.primary.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Icon(
@@ -560,7 +610,9 @@ class FilesScreenState extends State<FilesScreen> {
                 size: 27,
               ),
             ),
+
             const SizedBox(width: 13),
+
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -569,24 +621,25 @@ class FilesScreenState extends State<FilesScreen> {
                     file.uri.pathSegments.last,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 14,
-                      color: AppColors.textPrimary,
+                      color: colors.onSurface,
                     ),
                   ),
                   const SizedBox(height: 5),
                   Text(
                     '${_formatDate(file)}  •  '
                     '${_formatFileSize(file)}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.textSecondary,
+                      color: colors.onSurfaceVariant,
                     ),
                   ),
                 ],
               ),
             ),
+
             if (isFavorite)
               const Padding(
                 padding: EdgeInsets.only(right: 4),
@@ -596,11 +649,12 @@ class FilesScreenState extends State<FilesScreen> {
                   size: 19,
                 ),
               ),
+
             PopupMenuButton<String>(
               tooltip: 'Document options',
-              icon: const Icon(
+              icon: Icon(
                 Icons.more_horiz_rounded,
-                color: AppColors.textSecondary,
+                color: colors.onSurfaceVariant,
               ),
               onSelected: (value) {
                 switch (value) {
@@ -639,11 +693,15 @@ class FilesScreenState extends State<FilesScreen> {
                   value: 'favorite',
                   child: ListTile(
                     leading: Icon(
-                      isFavorite ? Icons.favorite : Icons.favorite_border,
+                      isFavorite
+                          ? Icons.favorite
+                          : Icons.favorite_border,
                       color: Colors.redAccent,
                     ),
                     title: Text(
-                      isFavorite ? 'Remove Favorite' : 'Add to Favorites',
+                      isFavorite
+                          ? 'Remove Favorite'
+                          : 'Add to Favorites',
                     ),
                     contentPadding: EdgeInsets.zero,
                   ),
@@ -651,8 +709,14 @@ class FilesScreenState extends State<FilesScreen> {
                 const PopupMenuItem(
                   value: 'delete',
                   child: ListTile(
-                    leading: Icon(Icons.delete_outline, color: Colors.red),
-                    title: Text('Delete', style: TextStyle(color: Colors.red)),
+                    leading: Icon(
+                      Icons.delete_outline,
+                      color: Colors.red,
+                    ),
+                    title: Text(
+                      'Delete',
+                      style: TextStyle(color: Colors.red),
+                    ),
                     contentPadding: EdgeInsets.zero,
                   ),
                 ),
@@ -669,6 +733,16 @@ class FilesScreenState extends State<FilesScreen> {
   // --------------------------------------------------
 
   Widget _buildEmptyState() {
+    final colors = Theme.of(context).colorScheme;
+
+    final title = searchQuery.isNotEmpty
+        ? 'No matching documents'
+        : selectedTab == 'Favorites'
+            ? 'No favorite documents'
+            : selectedTab == 'Recent'
+                ? 'No recent documents'
+                : 'No documents yet';
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -678,8 +752,8 @@ class FilesScreenState extends State<FilesScreen> {
             Container(
               width: 116,
               height: 116,
-              decoration: const BoxDecoration(
-                color: iconBackground,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.10),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -688,53 +762,56 @@ class FilesScreenState extends State<FilesScreen> {
                 color: AppColors.primary,
               ),
             ),
+
             const SizedBox(height: 22),
+
             Text(
-              searchQuery.isNotEmpty
-                  ? 'No matching documents'
-                  : selectedTab == 'Favorites'
-                  ? 'No favorite documents'
-                  : selectedTab == 'Recent'
-                  ? 'No recent documents'
-                  : 'No documents yet',
-              style: const TextStyle(
+              title,
+              style: TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
+                color: colors.onSurface,
               ),
             ),
+
             const SizedBox(height: 9),
-            const Text(
+
+            Text(
               'Your saved PDF documents will appear here.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
                 height: 1.5,
-                color: AppColors.textSecondary,
+                color: colors.onSurfaceVariant,
               ),
             ),
+
             const SizedBox(height: 20),
+
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: borderColor),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 10,
               ),
-              child: const Row(
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: colors.outline),
+              ),
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
+                  const Icon(
                     Icons.info_outline_rounded,
                     size: 17,
                     color: AppColors.primary,
                   ),
-                  SizedBox(width: 8),
+                  const SizedBox(width: 8),
                   Text(
                     'Create a PDF to get started',
                     style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.textSecondary,
+                      color: colors.onSurfaceVariant,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

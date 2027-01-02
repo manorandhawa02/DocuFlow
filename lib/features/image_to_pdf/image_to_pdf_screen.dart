@@ -1,3 +1,4 @@
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:open_filex/open_filex.dart';
 
 import '../../core/services/document_storage_service.dart';
+import '../../core/theme/app_colors.dart';
 
 class ImageToPdfScreen extends StatefulWidget {
   const ImageToPdfScreen({super.key});
@@ -17,9 +19,6 @@ class ImageToPdfScreen extends StatefulWidget {
 }
 
 class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
-  static const Color primaryColor = Color(0xFF315C72);
-  static const Color backgroundColor = Color(0xFFF7F9FC);
-
   final ImagePicker _picker = ImagePicker();
   final List<XFile> _images = [];
 
@@ -34,8 +33,12 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
   // --------------------------------------------------
 
   Future<void> _pickImages() async {
+    if (_isGenerating) return;
+
     try {
-      final selectedImages = await _picker.pickMultiImage(imageQuality: 90);
+      final selectedImages = await _picker.pickMultiImage(
+        imageQuality: 90,
+      );
 
       if (!mounted || selectedImages.isEmpty) return;
 
@@ -52,6 +55,8 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
   // --------------------------------------------------
 
   Future<void> _captureImage() async {
+    if (_isGenerating) return;
+
     try {
       final capturedImage = await _picker.pickImage(
         source: ImageSource.camera,
@@ -86,16 +91,12 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
     switch (_margin) {
       case 'None':
         return 0;
-
       case 'Small':
         return 5 * 72 / 25.4;
-
       case 'Medium':
         return 12 * 72 / 25.4;
-
       case 'Large':
         return 20 * 72 / 25.4;
-
       default:
         return 12 * 72 / 25.4;
     }
@@ -148,7 +149,6 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
         }
 
         final pdfImage = pw.MemoryImage(imageBytes);
-
         final pageFormat = _getPageFormat(decodedImage);
 
         document.addPage(
@@ -157,14 +157,15 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
             margin: pw.EdgeInsets.all(_marginInPoints),
             build: (context) {
               return pw.Center(
-                child: pw.Image(pdfImage, fit: pw.BoxFit.contain),
+                child: pw.Image(
+                  pdfImage,
+                  fit: pw.BoxFit.contain,
+                ),
               );
             },
           ),
         );
       }
-
-      // SAVE PDF USING DOCUMENT STORAGE SERVICE
 
       final now = DateTime.now();
 
@@ -213,6 +214,8 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (context, updateSheet) {
+            final colors = Theme.of(context).colorScheme;
+
             Widget settingOptions({
               required String title,
               required List<String> options,
@@ -224,9 +227,10 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
+                      color: colors.onSurface,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -246,12 +250,18 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
 
                           updateSheet(() {});
                         },
-                        selectedColor: primaryColor,
+                        selectedColor: AppColors.primary,
+                        backgroundColor: colors.surfaceContainerHighest,
+                        side: BorderSide(
+                          color: isSelected
+                              ? AppColors.primary
+                              : colors.outline,
+                        ),
                         labelStyle: TextStyle(
                           color: isSelected
                               ? Colors.white
-                              : const Color(0xFF263746),
-                          fontWeight: FontWeight.w500,
+                              : colors.onSurface,
+                          fontWeight: FontWeight.w600,
                         ),
                       );
                     }).toList(),
@@ -267,9 +277,11 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                 22,
                 MediaQuery.of(context).viewInsets.bottom + 24,
               ),
-              decoration: const BoxDecoration(
-                color: backgroundColor,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(28),
+                ),
               ),
               child: SingleChildScrollView(
                 child: Column(
@@ -281,7 +293,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                         width: 42,
                         height: 5,
                         decoration: BoxDecoration(
-                          color: Colors.grey.shade400,
+                          color: colors.outline,
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
@@ -289,12 +301,13 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                     const SizedBox(height: 22),
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Page Setup',
                             style: TextStyle(
                               fontSize: 22,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w800,
+                              color: colors.onSurface,
                             ),
                           ),
                         ),
@@ -302,15 +315,21 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                           onPressed: () {
                             Navigator.pop(sheetContext);
                           },
-                          icon: const Icon(Icons.close),
+                          icon: Icon(
+                            Icons.close,
+                            color: colors.onSurface,
+                          ),
                         ),
                       ],
                     ),
                     Text(
                       'Customize how your PDF pages will look.',
-                      style: TextStyle(color: Colors.grey.shade600),
+                      style: TextStyle(
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
                     const SizedBox(height: 26),
+
                     settingOptions(
                       title: 'Page Size',
                       options: ['A4', 'Letter', 'Fit to Image'],
@@ -319,7 +338,9 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                         _pageSize = value;
                       },
                     ),
+
                     const SizedBox(height: 24),
+
                     settingOptions(
                       title: 'Orientation',
                       options: ['Portrait', 'Landscape'],
@@ -328,7 +349,9 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                         _orientation = value;
                       },
                     ),
+
                     const SizedBox(height: 24),
+
                     settingOptions(
                       title: 'Margins',
                       options: ['None', 'Small', 'Medium', 'Large'],
@@ -337,7 +360,9 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                         _margin = value;
                       },
                     ),
+
                     const SizedBox(height: 28),
+
                     SizedBox(
                       width: double.infinity,
                       height: 52,
@@ -346,7 +371,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                           Navigator.pop(sheetContext);
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: primaryColor,
+                          backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
@@ -356,7 +381,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                           'Apply Settings',
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -379,7 +404,10 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 
@@ -389,25 +417,24 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: backgroundColor,
+      backgroundColor: colors.surfaceContainerLowest,
       appBar: AppBar(
-        backgroundColor: backgroundColor,
-        elevation: 0,
         automaticallyImplyLeading: false,
         leading: IconButton(
           tooltip: 'Back',
           onPressed: () {
             Navigator.of(context).pop();
           },
-          icon: const Icon(Icons.arrow_back, color: Color(0xFF172B3A)),
+          icon: const Icon(Icons.arrow_back),
         ),
         title: const Text(
           'Create PDF',
           style: TextStyle(
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w800,
             fontSize: 20,
-            color: Color(0xFF172B3A),
           ),
         ),
         actions: [
@@ -433,18 +460,19 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Your document',
                             style: TextStyle(
                               fontSize: 21,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w800,
+                              color: colors.onSurface,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             '${_images.length} pages selected',
                             style: TextStyle(
-                              color: Colors.grey.shade600,
+                              color: colors.onSurfaceVariant,
                               fontSize: 13,
                             ),
                           ),
@@ -456,28 +484,32 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                       icon: const Icon(Icons.tune, size: 17),
                       label: const Text('Page Setup'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: primaryColor,
+                        foregroundColor: AppColors.primary,
                         minimumSize: const Size(0, 50),
-                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                        ),
                       ),
                     ),
                   ],
                 ),
+
                 const SizedBox(height: 16),
 
                 // CONFIGURATION CARD
+
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: colors.surface,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.grey.shade200),
+                    border: Border.all(color: colors.outline),
                   ),
                   child: Row(
                     children: [
                       const Icon(
                         Icons.picture_as_pdf_outlined,
-                        color: primaryColor,
+                        color: AppColors.primary,
                         size: 28,
                       ),
                       const SizedBox(width: 12),
@@ -485,22 +517,28 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'PDF Configuration',
-                              style: TextStyle(fontWeight: FontWeight.w600),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: colors.onSurface,
+                              ),
                             ),
                             const SizedBox(height: 3),
                             Text(
                               '$_pageSize • $_orientation • $_margin margin',
                               style: TextStyle(
-                                color: Colors.grey.shade600,
+                                color: colors.onSurfaceVariant,
                                 fontSize: 12,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const Icon(Icons.check_circle, color: Colors.green),
+                      const Icon(
+                        Icons.check_circle,
+                        color: AppColors.success,
+                      ),
                     ],
                   ),
                 ),
@@ -509,6 +547,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
           ),
 
           // IMAGE PAGES
+
           Expanded(
             child: _images.isEmpty
                 ? _buildEmptyState()
@@ -522,7 +561,6 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                         }
 
                         final image = _images.removeAt(oldIndex);
-
                         _images.insert(newIndex, image);
                       });
                     },
@@ -533,9 +571,9 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                         key: ValueKey(image.path),
                         margin: const EdgeInsets.only(bottom: 12),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: colors.surface,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.grey.shade200),
+                          border: Border.all(color: colors.outline),
                         ),
                         child: Padding(
                           padding: const EdgeInsets.all(10),
@@ -553,13 +591,15 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                               const SizedBox(width: 14),
                               Expanded(
                                 child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       'Page ${index + 1}',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w800,
                                         fontSize: 15,
+                                        color: colors.onSurface,
                                       ),
                                     ),
                                     const SizedBox(height: 5),
@@ -568,7 +608,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        color: Colors.grey.shade600,
+                                        color: colors.onSurfaceVariant,
                                         fontSize: 12,
                                       ),
                                     ),
@@ -576,7 +616,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                                     Text(
                                       'Hold and drag to reorder',
                                       style: TextStyle(
-                                        color: Colors.grey.shade500,
+                                        color: colors.onSurfaceVariant,
                                         fontSize: 11,
                                       ),
                                     ),
@@ -585,9 +625,9 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                               ),
                               IconButton(
                                 tooltip: 'Remove page',
-                                onPressed: () {
-                                  _removeImage(index);
-                                },
+                                onPressed: _isGenerating
+                                    ? null
+                                    : () => _removeImage(index),
                                 icon: const Icon(
                                   Icons.delete_outline,
                                   color: Colors.redAccent,
@@ -595,11 +635,11 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                               ),
                               ReorderableDragStartListener(
                                 index: index,
-                                child: const Padding(
-                                  padding: EdgeInsets.all(8),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(8),
                                   child: Icon(
                                     Icons.drag_indicator,
-                                    color: Colors.grey,
+                                    color: colors.onSurfaceVariant,
                                   ),
                                 ),
                               ),
@@ -612,10 +652,14 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
           ),
 
           // BOTTOM ACTIONS
+
           Container(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: colors.surface,
+              border: Border(
+                top: BorderSide(color: colors.outline),
+              ),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.05),
@@ -632,32 +676,40 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: _captureImage,
-                          icon: const Icon(Icons.camera_alt_outlined),
+                          onPressed: _isGenerating
+                              ? null
+                              : _captureImage,
+                          icon: const Icon(
+                            Icons.camera_alt_outlined,
+                          ),
                           label: const Text('Camera'),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: primaryColor,
+                            foregroundColor: AppColors.primary,
                             minimumSize: const Size(0, 50),
-                            padding: const EdgeInsets.symmetric(vertical: 15),
                           ),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: _pickImages,
-                          icon: const Icon(Icons.add_photo_alternate_outlined),
+                          onPressed: _isGenerating
+                              ? null
+                              : _pickImages,
+                          icon: const Icon(
+                            Icons.add_photo_alternate_outlined,
+                          ),
                           label: const Text('Add Images'),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: primaryColor,
+                            foregroundColor: AppColors.primary,
                             minimumSize: const Size(0, 50),
-                            padding: const EdgeInsets.symmetric(vertical: 15),
                           ),
                         ),
                       ),
                     ],
                   ),
+
                   const SizedBox(height: 12),
+
                   SizedBox(
                     width: double.infinity,
                     height: 54,
@@ -681,13 +733,15 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                             : 'Convert to PDF',
                         style: const TextStyle(
                           fontSize: 16,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: primaryColor,
+                        backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,
-                        disabledBackgroundColor: Colors.grey.shade300,
+                        disabledBackgroundColor:
+                            AppColors.primary.withValues(alpha: 0.55),
+                        disabledForegroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
@@ -708,6 +762,8 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
   // --------------------------------------------------
 
   Widget _buildEmptyState() {
+    final colors = Theme.of(context).colorScheme;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -718,34 +774,40 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
               width: 110,
               height: 110,
               decoration: BoxDecoration(
-                color: const Color(0xFFE5EDF2),
+                color: AppColors.primary.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(30),
               ),
               child: const Icon(
                 Icons.add_photo_alternate_outlined,
                 size: 55,
-                color: primaryColor,
+                color: AppColors.primary,
               ),
             ),
             const SizedBox(height: 20),
-            const Text(
+            Text(
               'Start your PDF',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: colors.onSurface,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
               'Add images from your gallery or capture '
               'new pages with your camera.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey.shade600),
+              style: TextStyle(
+                color: colors.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 24),
             ElevatedButton.icon(
-              onPressed: _pickImages,
+              onPressed: _isGenerating ? null : _pickImages,
               icon: const Icon(Icons.add_photo_alternate),
               label: const Text('Choose Images'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: primaryColor,
+                backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 24,

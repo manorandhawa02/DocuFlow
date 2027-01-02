@@ -1,3 +1,4 @@
+
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -34,7 +35,6 @@ class _ImportPdfScreenState extends State<ImportPdfScreen> {
         allowedExtensions: ['pdf'],
       );
 
-      // User cancelled the picker.
       if (pickedFile == null) return;
 
       final filePath = pickedFile.path;
@@ -51,13 +51,11 @@ class _ImportPdfScreenState extends State<ImportPdfScreen> {
         return;
       }
 
-      // Validate file extension.
       if (!pickedFile.name.toLowerCase().endsWith('.pdf')) {
         _showMessage('Please select a valid PDF document.');
         return;
       }
 
-      // Validate PDF file content.
       final isValidPdf = await _isValidPdf(sourceFile);
 
       if (!isValidPdf) {
@@ -65,18 +63,19 @@ class _ImportPdfScreenState extends State<ImportPdfScreen> {
         return;
       }
 
-      // Get DocuFlow storage directory.
       final directory = await DocumentStorageService.getDirectory();
 
-      // Generate a safe filename.
       final safeName = _sanitizeFileName(pickedFile.name);
 
-      // Avoid overwriting an existing document.
-      final uniqueName = await _getUniqueFileName(directory, safeName);
+      final uniqueName = await _getUniqueFileName(
+        directory,
+        safeName,
+      );
 
-      final destinationFile = File('${directory.path}/$uniqueName');
+      final destinationFile = File(
+        '${directory.path}/$uniqueName',
+      );
 
-      // Copy PDF into DocuFlow storage.
       await sourceFile.copy(destinationFile.path);
 
       if (!mounted) return;
@@ -130,7 +129,10 @@ class _ImportPdfScreenState extends State<ImportPdfScreen> {
   // --------------------------------------------------
 
   String _sanitizeFileName(String name) {
-    final cleaned = name.trim().replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+    final cleaned = name.trim().replaceAll(
+      RegExp(r'[\\/:*?"<>|]'),
+      '_',
+    );
 
     if (cleaned.isEmpty) {
       return 'Imported_Document.pdf';
@@ -157,7 +159,9 @@ class _ImportPdfScreenState extends State<ImportPdfScreen> {
         ? originalName.substring(0, dotIndex)
         : originalName;
 
-    final extension = dotIndex > 0 ? originalName.substring(dotIndex) : '.pdf';
+    final extension = dotIndex > 0
+        ? originalName.substring(dotIndex)
+        : '.pdf';
 
     String candidate = originalName;
     int counter = 1;
@@ -178,7 +182,10 @@ class _ImportPdfScreenState extends State<ImportPdfScreen> {
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 
@@ -188,8 +195,10 @@ class _ImportPdfScreenState extends State<ImportPdfScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: colors.surfaceContainerLowest,
       appBar: AppBar(
         title: const Text(
           'Import PDF',
@@ -203,13 +212,14 @@ class _ImportPdfScreenState extends State<ImportPdfScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // INTRODUCTION CARD
+
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(22),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: colors.surface,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: colors.outline),
                 ),
                 child: Column(
                   children: [
@@ -227,17 +237,17 @@ class _ImportPdfScreenState extends State<ImportPdfScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    const Text(
+                    Text(
                       'Bring your PDFs into DocuFlow',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
+                        color: colors.onSurface,
                       ),
                     ),
                     const SizedBox(height: 9),
-                    const Text(
+                    Text(
                       'Select an existing PDF document from '
                       'your device and save it to your '
                       'DocuFlow document library.',
@@ -245,7 +255,7 @@ class _ImportPdfScreenState extends State<ImportPdfScreen> {
                       style: TextStyle(
                         fontSize: 13,
                         height: 1.5,
-                        color: AppColors.textSecondary,
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -254,12 +264,12 @@ class _ImportPdfScreenState extends State<ImportPdfScreen> {
 
               const SizedBox(height: 25),
 
-              const Text(
+              Text(
                 'How it works',
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+                  color: colors.onSurface,
                 ),
               ),
 
@@ -290,10 +300,10 @@ class _ImportPdfScreenState extends State<ImportPdfScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.08),
+                    color: AppColors.primary.withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(13),
                     border: Border.all(
-                      color: AppColors.primary.withValues(alpha: 0.25),
+                      color: AppColors.primary.withValues(alpha: 0.30),
                     ),
                   ),
                   child: Row(
@@ -308,10 +318,10 @@ class _ImportPdfScreenState extends State<ImportPdfScreen> {
                           'Imported: $_lastImportedFile',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
+                            color: colors.onSurface,
                           ),
                         ),
                       ),
@@ -322,11 +332,14 @@ class _ImportPdfScreenState extends State<ImportPdfScreen> {
               const Spacer(),
 
               // IMPORT BUTTON
+
               SizedBox(
                 width: double.infinity,
                 height: 54,
                 child: ElevatedButton.icon(
-                  onPressed: _isImporting ? null : _pickAndImportPdf,
+                  onPressed: _isImporting
+                      ? null
+                      : _pickAndImportPdf,
                   icon: _isImporting
                       ? const SizedBox(
                           height: 19,
@@ -338,12 +351,15 @@ class _ImportPdfScreenState extends State<ImportPdfScreen> {
                         )
                       : const Icon(Icons.file_open_rounded),
                   label: Text(
-                    _isImporting ? 'Importing PDF...' : 'Choose PDF to Import',
+                    _isImporting
+                        ? 'Importing PDF...'
+                        : 'Choose PDF to Import',
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor: AppColors.primary,
+                    disabledBackgroundColor:
+                        AppColors.primary.withValues(alpha: 0.55),
                     disabledForegroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -359,13 +375,13 @@ class _ImportPdfScreenState extends State<ImportPdfScreen> {
 
               const SizedBox(height: 12),
 
-              const Center(
+              Center(
                 child: Text(
                   'Your original document will remain on your device.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.textSecondary,
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -380,7 +396,13 @@ class _ImportPdfScreenState extends State<ImportPdfScreen> {
   // INFORMATION TILE
   // --------------------------------------------------
 
-  Widget _buildInfoTile(IconData icon, String title, String subtitle) {
+  Widget _buildInfoTile(
+    IconData icon,
+    String title,
+    String subtitle,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 15),
       child: Row(
@@ -389,11 +411,15 @@ class _ImportPdfScreenState extends State<ImportPdfScreen> {
             height: 44,
             width: 44,
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: colors.surface,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: colors.outline),
             ),
-            child: Icon(icon, color: AppColors.primary, size: 22),
+            child: Icon(
+              icon,
+              color: AppColors.primary,
+              size: 22,
+            ),
           ),
           const SizedBox(width: 13),
           Expanded(
@@ -402,18 +428,18 @@ class _ImportPdfScreenState extends State<ImportPdfScreen> {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: colors.onSurface,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.textSecondary,
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
               ],

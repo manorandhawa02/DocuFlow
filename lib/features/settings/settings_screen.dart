@@ -1,5 +1,7 @@
+
 import 'package:flutter/material.dart';
 
+import '../../core/theme/theme_provider.dart';
 import '../../core/theme/app_colors.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -10,18 +12,17 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  bool isDarkMode = false;
   String selectedLanguage = 'English';
 
-  Widget _sectionTitle(String title) {
+  Widget _sectionTitle(String title, Color textColor) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w800,
-          color: AppColors.textPrimary,
+          color: textColor,
         ),
       ),
     );
@@ -30,29 +31,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _settingsTile({
     required IconData icon,
     required String title,
+    required Color surfaceColor,
+    required Color textColor,
+    required Color secondaryTextColor,
+    required Color iconBackgroundColor,
+    required Color iconColor,
     String? subtitle,
     VoidCallback? onTap,
     Widget? trailing,
   }) {
     return Material(
-      color: AppColors.surface,
+      color: surfaceColor,
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 15,
+          vertical: 5,
+        ),
         leading: Container(
           width: 42,
           height: 42,
           decoration: BoxDecoration(
-            color: AppColors.primaryLight,
+            color: iconBackgroundColor,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(icon, color: AppColors.primary, size: 21),
+          child: Icon(
+            icon,
+            color: iconColor,
+            size: 21,
+          ),
         ),
         title: Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+            color: textColor,
           ),
         ),
         subtitle: subtitle == null
@@ -61,17 +74,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppColors.textSecondary,
+                    color: secondaryTextColor,
                   ),
                 ),
               ),
-        trailing:
-            trailing ??
-            const Icon(
+        trailing: trailing ??
+            Icon(
               Icons.chevron_right_rounded,
-              color: AppColors.textSecondary,
+              color: secondaryTextColor,
               size: 23,
             ),
         onTap: onTap,
@@ -83,8 +95,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final language = await showDialog<String>(
       context: context,
       builder: (dialogContext) {
+        final colors = Theme.of(dialogContext).colorScheme;
+
         return SimpleDialog(
-          title: const Text('Select Language'),
+          backgroundColor: colors.surface,
+          title: Text(
+            'Select Language',
+            style: TextStyle(color: colors.onSurface),
+          ),
           children: [
             for (final lang in [
               'English',
@@ -100,11 +118,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
                 child: Row(
                   children: [
-                    Expanded(child: Text(lang)),
+                    Expanded(
+                      child: Text(
+                        lang,
+                        style: TextStyle(
+                          color: colors.onSurface,
+                        ),
+                      ),
+                    ),
                     if (selectedLanguage == lang)
-                      const Icon(
+                      Icon(
                         Icons.check_circle_rounded,
-                        color: AppColors.primary,
+                        color: colors.primary,
                       ),
                   ],
                 ),
@@ -114,8 +139,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       },
     );
 
-    if (language != null) {
-      setState(() => selectedLanguage = language);
+    if (language != null && mounted) {
+      setState(() {
+        selectedLanguage = language;
+      });
     }
   }
 
@@ -130,20 +157,46 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDarkMode = theme.brightness == Brightness.dark;
+    final themeController = ThemeProvider.of(context);
+
+    final surfaceColor = colors.surface;
+    final textColor = colors.onSurface;
+    final secondaryTextColor = colors.onSurfaceVariant;
+
+    final iconBackgroundColor = isDarkMode
+        ? AppColors.darkSurfaceAlt
+        : AppColors.primaryLight;
+
+    final iconColor = isDarkMode
+        ? AppColors.secondary
+        : AppColors.primary;
+
+    final borderColor = colors.outline;
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: theme.scaffoldBackgroundColor,
+
       appBar: AppBar(
         title: const Text(
           'Settings',
-          style: TextStyle(fontWeight: FontWeight.w800),
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+          ),
         ),
       ),
+
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
         children: [
-          const Text(
+          Text(
             'Customize your DocuFlow experience',
-            style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            style: TextStyle(
+              fontSize: 13,
+              color: secondaryTextColor,
+            ),
           ),
 
           const SizedBox(height: 22),
@@ -153,7 +206,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             padding: const EdgeInsets.all(19),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [AppColors.primary, AppColors.primaryDark],
+                colors: [
+                  AppColors.primary,
+                  AppColors.primaryDark,
+                ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -174,7 +230,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     size: 28,
                   ),
                 ),
+
                 const SizedBox(width: 14),
+
                 const Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -190,11 +248,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       SizedBox(height: 5),
                       Text(
                         'Explore additional document tools',
-                        style: TextStyle(fontSize: 11, color: Colors.white70),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Colors.white70,
+                        ),
                       ),
                     ],
                   ),
                 ),
+
                 const Icon(
                   Icons.arrow_forward_ios_rounded,
                   size: 17,
@@ -206,13 +268,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
           const SizedBox(height: 28),
 
-          _sectionTitle('Preferences'),
+          _sectionTitle('Preferences', textColor),
 
+          // Preferences container
           Container(
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: surfaceColor,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: borderColor),
             ),
             child: Column(
               children: [
@@ -220,20 +283,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   icon: Icons.language_rounded,
                   title: 'Language',
                   subtitle: selectedLanguage,
+                  surfaceColor: surfaceColor,
+                  textColor: textColor,
+                  secondaryTextColor: secondaryTextColor,
+                  iconBackgroundColor: iconBackgroundColor,
+                  iconColor: iconColor,
                   onTap: _selectLanguage,
                 ),
-                const Divider(height: 1, indent: 70),
+
+                Divider(
+                  height: 1,
+                  indent: 70,
+                  color: theme.dividerTheme.color,
+                ),
+
                 _settingsTile(
                   icon: Icons.dark_mode_rounded,
                   title: 'Dark Mode',
                   subtitle: 'Change the appearance of the app',
+                  surfaceColor: surfaceColor,
+                  textColor: textColor,
+                  secondaryTextColor: secondaryTextColor,
+                  iconBackgroundColor: iconBackgroundColor,
+                  iconColor: iconColor,
                   trailing: Switch(
-                    value: isDarkMode,
+                    value: themeController.isDarkMode,
                     onChanged: (value) {
-                      setState(() => isDarkMode = value);
-                      _showComingSoon('Dark mode');
+                      themeController.setDarkMode(value);
                     },
-                    activeThumbColor: AppColors.primary,
+                    activeThumbColor: colors.primary,
                   ),
                 ),
               ],
@@ -242,13 +320,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
           const SizedBox(height: 26),
 
-          _sectionTitle('Support & Information'),
+          _sectionTitle('Support & Information', textColor),
 
+          // Support container
           Container(
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: surfaceColor,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: borderColor),
             ),
             child: Column(
               children: [
@@ -256,25 +335,63 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   icon: Icons.star_outline_rounded,
                   title: 'Rate DocuFlow',
                   subtitle: 'Share your feedback with us',
+                  surfaceColor: surfaceColor,
+                  textColor: textColor,
+                  secondaryTextColor: secondaryTextColor,
+                  iconBackgroundColor: iconBackgroundColor,
+                  iconColor: iconColor,
                   onTap: () => _showComingSoon('App rating'),
                 ),
-                const Divider(height: 1, indent: 70),
+
+                Divider(
+                  height: 1,
+                  indent: 70,
+                  color: theme.dividerTheme.color,
+                ),
+
                 _settingsTile(
                   icon: Icons.feedback_outlined,
                   title: 'Send Feedback',
                   subtitle: 'Tell us how we can improve',
+                  surfaceColor: surfaceColor,
+                  textColor: textColor,
+                  secondaryTextColor: secondaryTextColor,
+                  iconBackgroundColor: iconBackgroundColor,
+                  iconColor: iconColor,
                   onTap: () => _showComingSoon('Feedback'),
                 ),
-                const Divider(height: 1, indent: 70),
+
+                Divider(
+                  height: 1,
+                  indent: 70,
+                  color: theme.dividerTheme.color,
+                ),
+
                 _settingsTile(
                   icon: Icons.privacy_tip_outlined,
                   title: 'Privacy Policy',
+                  surfaceColor: surfaceColor,
+                  textColor: textColor,
+                  secondaryTextColor: secondaryTextColor,
+                  iconBackgroundColor: iconBackgroundColor,
+                  iconColor: iconColor,
                   onTap: () => _showComingSoon('Privacy policy'),
                 ),
-                const Divider(height: 1, indent: 70),
+
+                Divider(
+                  height: 1,
+                  indent: 70,
+                  color: theme.dividerTheme.color,
+                ),
+
                 _settingsTile(
                   icon: Icons.restore_rounded,
                   title: 'Restore Purchase',
+                  surfaceColor: surfaceColor,
+                  textColor: textColor,
+                  secondaryTextColor: secondaryTextColor,
+                  iconBackgroundColor: iconBackgroundColor,
+                  iconColor: iconColor,
                   onTap: () => _showComingSoon('Restore purchase'),
                 ),
               ],
@@ -283,29 +400,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
           const SizedBox(height: 28),
 
-          const Center(
+          // App information
+          Center(
             child: Column(
               children: [
                 Icon(
                   Icons.description_rounded,
-                  color: AppColors.primary,
+                  color: colors.primary,
                   size: 30,
                 ),
-                SizedBox(height: 8),
+
+                const SizedBox(height: 8),
+
                 Text(
                   'DocuFlow',
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                    color: textColor,
                   ),
                 ),
-                SizedBox(height: 4),
+
+                const SizedBox(height: 4),
+
                 Text(
                   'Version 1.0.0',
                   style: TextStyle(
                     fontSize: 12,
-                    color: AppColors.textSecondary,
+                    color: secondaryTextColor,
                   ),
                 ),
               ],

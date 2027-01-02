@@ -36,7 +36,6 @@ class _PrintPdfScreenState extends State<PrintPdfScreen> {
         _isLoading = true;
       });
 
-      // Check that the selected file can be read.
       await file.readAsBytes();
 
       if (!mounted) return;
@@ -64,6 +63,7 @@ class _PrintPdfScreenState extends State<PrintPdfScreen> {
     final bytes = file.lengthSync();
 
     if (bytes < 1024) return '$bytes B';
+
     if (bytes < 1024 * 1024) {
       return '${(bytes / 1024).toStringAsFixed(1)} KB';
     }
@@ -72,25 +72,26 @@ class _PrintPdfScreenState extends State<PrintPdfScreen> {
   }
 
   void _showMessage(String message) {
+    if (!mounted) return;
+
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    const primaryColor = Color(0xFF315C72);
+    final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9FC),
       appBar: AppBar(
         title: const Text(
           'Print PDF',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF202B35),
-        elevation: 0,
       ),
       body: SafeArea(
         child: Column(
@@ -100,22 +101,26 @@ class _PrintPdfScreenState extends State<PrintPdfScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Print Your Document',
                     style: TextStyle(
                       fontSize: 23,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF202B35),
+                      color: colors.onSurface,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'Select a PDF document to preview and print.',
-                    style: TextStyle(fontSize: 14, color: Colors.black54),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                   const SizedBox(height: 20),
 
                   // Select PDF button
+
                   SizedBox(
                     width: double.infinity,
                     height: 52,
@@ -127,8 +132,8 @@ class _PrintPdfScreenState extends State<PrintPdfScreen> {
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: primaryColor,
-                        foregroundColor: Colors.white,
+                        backgroundColor: colors.primary,
+                        foregroundColor: colors.onPrimary,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(13),
                         ),
@@ -136,21 +141,23 @@ class _PrintPdfScreenState extends State<PrintPdfScreen> {
                     ),
                   ),
 
+                  // Selected PDF information
+
                   if (_selectedPdf != null) ...[
                     const SizedBox(height: 15),
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: colors.surface,
                         borderRadius: BorderRadius.circular(13),
-                        border: Border.all(color: Colors.grey.shade200),
+                        border: Border.all(color: colors.outline),
                       ),
                       child: Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.picture_as_pdf,
-                            color: primaryColor,
+                            color: colors.primary,
                             size: 35,
                           ),
                           const SizedBox(width: 12),
@@ -162,16 +169,17 @@ class _PrintPdfScreenState extends State<PrintPdfScreen> {
                                   _fileName(_selectedPdf!),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontWeight: FontWeight.bold,
+                                    color: colors.onSurface,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
                                   _fileSize(_selectedPdf!),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
-                                    color: Colors.black54,
+                                    color: colors.onSurfaceVariant,
                                   ),
                                 ),
                               ],
@@ -191,64 +199,80 @@ class _PrintPdfScreenState extends State<PrintPdfScreen> {
             ),
 
             // Print preview
+
             Expanded(
               child: _isLoading
-                  ? const Center(
-                      child: CircularProgressIndicator(color: primaryColor),
-                    )
-                  : _selectedPdf == null
                   ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(25),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.print_outlined,
-                              size: 75,
-                              color: Colors.grey.shade400,
-                            ),
-                            const SizedBox(height: 15),
-                            const Text(
-                              'No PDF Selected',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 7),
-                            const Text(
-                              'Choose a PDF file to see its print preview.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: Colors.black54),
-                            ),
-                          ],
-                        ),
+                      child: CircularProgressIndicator(
+                        color: colors.primary,
                       ),
                     )
-                  : PdfPreview(
-                      build: (format) async {
-                        return await _selectedPdf!.readAsBytes();
-                      },
-                      pdfFileName: _fileName(_selectedPdf!),
-                      allowPrinting: true,
-                      allowSharing: true,
-                      canChangePageFormat: true,
-                      canChangeOrientation: true,
-                      useActions: true,
-                      loadingWidget: const CircularProgressIndicator(),
-                      onError: (context, error) {
-                        return Center(
+                  : _selectedPdf == null
+                      ? Center(
                           child: Padding(
-                            padding: const EdgeInsets.all(20),
-                            child: Text(
-                              'Unable to display PDF preview:\n$error',
-                              textAlign: TextAlign.center,
+                            padding: const EdgeInsets.all(25),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.print_outlined,
+                                  size: 75,
+                                  color: colors.onSurfaceVariant.withValues(
+                                    alpha: 0.5,
+                                  ),
+                                ),
+                                const SizedBox(height: 15),
+                                Text(
+                                  'No PDF Selected',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: colors.onSurface,
+                                  ),
+                                ),
+                                const SizedBox(height: 7),
+                                Text(
+                                  'Choose a PDF file to see its print preview.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        );
-                      },
-                    ),
+                        )
+                      : PdfPreview(
+                          build: (format) async {
+                            return await _selectedPdf!.readAsBytes();
+                          },
+                          pdfFileName: _fileName(_selectedPdf!),
+                          allowPrinting: true,
+                          allowSharing: true,
+                          canChangePageFormat: true,
+                          canChangeOrientation: true,
+                          useActions: true,
+                          loadingWidget: CircularProgressIndicator(
+                            color: colors.primary,
+                          ),
+                          onError: (context, error) {
+                            final previewColors =
+                                Theme.of(context).colorScheme;
+
+                            return Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(20),
+                                child: Text(
+                                  'Unable to display PDF preview:\n$error',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: previewColors.onSurface,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
             ),
           ],
         ),

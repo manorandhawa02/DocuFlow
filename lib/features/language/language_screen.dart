@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../onboarding/onboarding_screen.dart';
@@ -24,8 +25,16 @@ class _LanguageScreenState extends State<LanguageScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Select Language')),
+      backgroundColor: colors.surfaceContainerLowest,
+      appBar: AppBar(
+        title: const Text(
+          'Select Language',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+      ),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -33,20 +42,23 @@ class _LanguageScreenState extends State<LanguageScreen> {
           children: [
             const SizedBox(height: 20),
 
-            const Text(
+            Text(
               'Choose your preferred language',
               style: TextStyle(
                 fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w800,
+                color: colors.onSurface,
               ),
             ),
 
             const SizedBox(height: 10),
 
-            const Text(
+            Text(
               'Select a language to continue.',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+              style: TextStyle(
+                color: colors.onSurfaceVariant,
+                fontSize: 14,
+              ),
             ),
 
             const SizedBox(height: 25),
@@ -66,20 +78,22 @@ class _LanguageScreenState extends State<LanguageScreen> {
                         selectedLanguage = language;
                       });
                     },
-                    child: Container(
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 18,
                         vertical: 17,
                       ),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? AppColors.primary.withValues(alpha: 0.08)
-                            : Colors.white,
+                            ? AppColors.primary.withValues(alpha: 0.10)
+                            : colors.surface,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: isSelected
                               ? AppColors.primary
-                              : Colors.grey.shade200,
+                              : colors.outline,
+                          width: isSelected ? 1.5 : 1,
                         ),
                       ),
                       child: Row(
@@ -90,8 +104,9 @@ class _LanguageScreenState extends State<LanguageScreen> {
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: isSelected
-                                    ? FontWeight.bold
+                                    ? FontWeight.w800
                                     : FontWeight.w500,
+                                color: colors.onSurface,
                               ),
                             ),
                           ),
@@ -115,10 +130,26 @@ class _LanguageScreenState extends State<LanguageScreen> {
                 onPressed: () {
                   Navigator.pushReplacement(
                     context,
-                    MaterialPageRoute(builder: (_) => const OnboardingScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const OnboardingScreen(),
+                    ),
                   );
                 },
-                child: const Text('Continue', style: TextStyle(fontSize: 16)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: const Text(
+                  'Continue',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ),
           ],

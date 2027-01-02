@@ -32,6 +32,8 @@ class _PdfToJpgScreenState extends State<PdfToJpgScreen> {
 
       if (pickedFile == null || pickedFile.path == null) return;
 
+      if (!mounted) return;
+
       setState(() {
         _selectedPdf = File(pickedFile.path!);
         _convertedImages = [];
@@ -53,6 +55,7 @@ class _PdfToJpgScreenState extends State<PdfToJpgScreen> {
       _isConverting = true;
       _convertedImages = [];
       _currentPage = 0;
+      _totalPages = 0;
     });
 
     try {
@@ -64,20 +67,27 @@ class _PdfToJpgScreenState extends State<PdfToJpgScreen> {
         throw Exception('This PDF does not contain any pages.');
       }
 
+      if (!mounted) return;
+
       setState(() {
         _totalPages = pageCount;
       });
 
       final baseDirectory = await DocumentStorageService.getDirectory();
 
-      final outputDirectory = Directory('${baseDirectory.path}/PDF_to_JPG');
+      final outputDirectory = Directory(
+        '${baseDirectory.path}/PDF_to_JPG',
+      );
 
       if (!await outputDirectory.exists()) {
         await outputDirectory.create(recursive: true);
       }
 
       final originalName = _selectedPdf!.uri.pathSegments.last
-          .replaceFirst(RegExp(r'\.pdf$', caseSensitive: false), '')
+          .replaceFirst(
+            RegExp(r'\.pdf$', caseSensitive: false),
+            '',
+          )
           .replaceAll(RegExp(r'[^\w-]'), '_');
 
       final uniqueName =
@@ -93,11 +103,12 @@ class _PdfToJpgScreenState extends State<PdfToJpgScreen> {
         final page = await document.getPage(pageNumber);
 
         try {
-          // Limit the rendered image dimensions to reduce memory usage.
-          final scale = min(2.0, 1800 / max(page.width, page.height));
+          final scale = min(
+            2.0,
+            1800 / max(page.width, page.height),
+          );
 
           final imageWidth = (page.width * scale).round().clamp(1, 2400);
-
           final imageHeight = (page.height * scale).round().clamp(1, 2400);
 
           final pageImage = await page.render(
@@ -107,12 +118,19 @@ class _PdfToJpgScreenState extends State<PdfToJpgScreen> {
             backgroundColor: '#FFFFFF',
           );
 
+          if (pageImage == null) {
+            throw Exception('Unable to render page $pageNumber.');
+          }
+
           final imageFile = File(
             '${outputDirectory.path}/'
             '${uniqueName}_page_$pageNumber.jpg',
           );
 
-          await imageFile.writeAsBytes(pageImage!.bytes, flush: true);
+          await imageFile.writeAsBytes(
+            pageImage.bytes,
+            flush: true,
+          );
 
           generatedFiles.add(imageFile);
         } finally {
@@ -128,7 +146,6 @@ class _PdfToJpgScreenState extends State<PdfToJpgScreen> {
 
       _showSuccessDialog(generatedFiles.length);
     } catch (e) {
-      // Remove incomplete output if conversion fails.
       for (final file in generatedFiles) {
         try {
           if (await file.exists()) {
@@ -163,7 +180,9 @@ class _PdfToJpgScreenState extends State<PdfToJpgScreen> {
         ShareParams(
           title: 'Converted JPG Images',
           text: 'PDF pages converted to JPG images.',
-          files: _convertedImages.map((file) => XFile(file.path)).toList(),
+          files: _convertedImages
+              .map((file) => XFile(file.path))
+              .toList(),
         ),
       );
     } catch (e) {
@@ -172,7 +191,9 @@ class _PdfToJpgScreenState extends State<PdfToJpgScreen> {
   }
 
   void _showSuccessDialog(int count) {
-    showDialog(
+    final colors = Theme.of(context).colorScheme;
+
+    showDialog<void>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
@@ -182,16 +203,27 @@ class _PdfToJpgScreenState extends State<PdfToJpgScreen> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.check_circle, color: Colors.green, size: 60),
+              Icon(
+                Icons.check_circle,
+                color: colors.primary,
+                size: 60,
+              ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'Conversion Complete!',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: colors.onSurface,
+                ),
               ),
               const SizedBox(height: 8),
               Text(
                 '$count JPG images saved successfully.',
                 textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: colors.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -210,32 +242,33 @@ class _PdfToJpgScreenState extends State<PdfToJpgScreen> {
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 
   String _formatFileSize(int bytes) {
     if (bytes < 1024) return '$bytes B';
+
     if (bytes < 1024 * 1024) {
       return '${(bytes / 1024).toStringAsFixed(1)} KB';
     }
+
     return '${(bytes / (1024 * 1024)).toStringAsFixed(2)} MB';
   }
 
   @override
   Widget build(BuildContext context) {
-    const primaryColor = Color(0xFF315C72);
+    final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9FC),
       appBar: AppBar(
         title: const Text(
           'PDF to JPG',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF202B35),
-        elevation: 0,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -243,22 +276,26 @@ class _PdfToJpgScreenState extends State<PdfToJpgScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Convert PDF to Images',
                 style: TextStyle(
                   fontSize: 23,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF202B35),
+                  color: colors.onSurface,
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Turn every page of your PDF into a high-quality JPG image.',
-                style: TextStyle(color: Colors.black54, fontSize: 14),
+                style: TextStyle(
+                  color: colors.onSurfaceVariant,
+                  fontSize: 14,
+                ),
               ),
               const SizedBox(height: 25),
 
               // PDF selection card
+
               InkWell(
                 onTap: _isConverting ? null : _pickPdf,
                 borderRadius: BorderRadius.circular(18),
@@ -266,10 +303,10 @@ class _PdfToJpgScreenState extends State<PdfToJpgScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: colors.surface,
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(
-                      color: primaryColor.withValues(alpha: 0.3),
+                      color: colors.primary.withValues(alpha: 0.3),
                     ),
                   ),
                   child: Column(
@@ -280,7 +317,7 @@ class _PdfToJpgScreenState extends State<PdfToJpgScreen> {
                             : Icons.check_circle,
                         size: 55,
                         color: _selectedPdf == null
-                            ? primaryColor
+                            ? colors.primary
                             : Colors.green,
                       ),
                       const SizedBox(height: 14),
@@ -288,18 +325,21 @@ class _PdfToJpgScreenState extends State<PdfToJpgScreen> {
                         _selectedPdf == null
                             ? 'Select PDF File'
                             : 'PDF Selected',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.bold,
+                          color: colors.onSurface,
                         ),
                       ),
                       const SizedBox(height: 7),
                       Text(
-                        _selectedPdf?.path.split(Platform.pathSeparator).last ??
+                        _selectedPdf?.path.split(
+                              Platform.pathSeparator,
+                            ).last ??
                             'Tap here to browse your files',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.black54,
+                        style: TextStyle(
+                          color: colors.onSurfaceVariant,
                           fontSize: 13,
                         ),
                       ),
@@ -317,22 +357,25 @@ class _PdfToJpgScreenState extends State<PdfToJpgScreen> {
               const SizedBox(height: 22),
 
               // Conversion progress
+
               if (_isConverting) ...[
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: colors.surface,
                     borderRadius: BorderRadius.circular(15),
+                    border: Border.all(color: colors.outline),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Converting PDF...',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
+                          color: colors.onSurface,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -340,13 +383,15 @@ class _PdfToJpgScreenState extends State<PdfToJpgScreen> {
                         value: _totalPages == 0
                             ? null
                             : _currentPage / _totalPages,
-                        color: primaryColor,
-                        backgroundColor: Colors.grey.shade200,
+                        color: colors.primary,
+                        backgroundColor: colors.outline,
                       ),
                       const SizedBox(height: 10),
                       Text(
                         'Page $_currentPage of $_totalPages',
-                        style: const TextStyle(color: Colors.black54),
+                        style: TextStyle(
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
@@ -355,6 +400,7 @@ class _PdfToJpgScreenState extends State<PdfToJpgScreen> {
               ],
 
               // Convert button
+
               SizedBox(
                 width: double.infinity,
                 height: 52,
@@ -380,9 +426,12 @@ class _PdfToJpgScreenState extends State<PdfToJpgScreen> {
                     ),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: primaryColor,
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: Colors.grey.shade400,
+                    backgroundColor: colors.primary,
+                    foregroundColor: colors.onPrimary,
+                    disabledBackgroundColor: colors.primary.withValues(
+                      alpha: 0.5,
+                    ),
+                    disabledForegroundColor: colors.onPrimary,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(13),
                     ),
@@ -393,20 +442,24 @@ class _PdfToJpgScreenState extends State<PdfToJpgScreen> {
               const SizedBox(height: 25),
 
               // Converted image previews
+
               if (_convertedImages.isNotEmpty) ...[
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Converted Images',
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.bold,
+                        color: colors.onSurface,
                       ),
                     ),
                     Text(
                       '${_convertedImages.length} pages',
-                      style: const TextStyle(color: Colors.black54),
+                      style: TextStyle(
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
@@ -416,7 +469,8 @@ class _PdfToJpgScreenState extends State<PdfToJpgScreen> {
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: _convertedImages.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  gridDelegate:
+                      const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
@@ -427,9 +481,9 @@ class _PdfToJpgScreenState extends State<PdfToJpgScreen> {
 
                     return Container(
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: colors.surface,
                         borderRadius: BorderRadius.circular(13),
-                        border: Border.all(color: Colors.grey.shade200),
+                        border: Border.all(color: colors.outline),
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: Column(
@@ -440,7 +494,11 @@ class _PdfToJpgScreenState extends State<PdfToJpgScreen> {
                               width: double.infinity,
                               fit: BoxFit.contain,
                               errorBuilder: (_, _, _) {
-                                return const Icon(Icons.broken_image, size: 40);
+                                return Icon(
+                                  Icons.broken_image,
+                                  size: 40,
+                                  color: colors.onSurfaceVariant,
+                                );
                               },
                             ),
                           ),
@@ -450,15 +508,16 @@ class _PdfToJpgScreenState extends State<PdfToJpgScreen> {
                               children: [
                                 Text(
                                   'Page ${index + 1}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontWeight: FontWeight.bold,
+                                    color: colors.onSurface,
                                   ),
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
                                   _formatFileSize(file.lengthSync()),
-                                  style: const TextStyle(
-                                    color: Colors.black54,
+                                  style: TextStyle(
+                                    color: colors.onSurfaceVariant,
                                     fontSize: 11,
                                   ),
                                 ),

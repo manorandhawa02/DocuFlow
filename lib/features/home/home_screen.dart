@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_to_pdf_converter/features/files/files_screen.dart';
@@ -22,7 +23,9 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   bool isRated = false;
   int _selectedIndex = 0;
-  final GlobalKey<FilesScreenState> _filesKey = GlobalKey<FilesScreenState>();
+
+  final GlobalKey<FilesScreenState> _filesKey =
+      GlobalKey<FilesScreenState>();
 
   final List<_ToolData> tools = const [
     _ToolData(
@@ -67,32 +70,32 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted) return;
 
     if (title == 'Image to PDF') {
-      await Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (context) => const ImageToPdfScreen()));
-
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) => const ImageToPdfScreen(),
+        ),
+      );
       return;
     }
 
     if (title == 'Import PDF') {
-      await Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (context) => const ImportPdfScreen()));
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) => const ImportPdfScreen(),
+        ),
+      );
 
       if (!mounted) return;
 
-      final filesState = _filesKey.currentState;
-
-      if (filesState != null) {
-        await filesState.refresh();
-      }
-
+      await _filesKey.currentState?.refresh();
       return;
     }
 
     if (title == 'Merge PDF') {
       final result = await Navigator.of(context).push<bool>(
-        MaterialPageRoute(builder: (context) => const MergePdfScreen()),
+        MaterialPageRoute(
+          builder: (context) => const MergePdfScreen(),
+        ),
       );
 
       if (!mounted) return;
@@ -100,13 +103,14 @@ class _HomeScreenState extends State<HomeScreen> {
       if (result == true) {
         await _filesKey.currentState?.refresh();
       }
-
       return;
     }
 
     if (title == 'Compress PDF') {
       final result = await Navigator.of(context).push<bool>(
-        MaterialPageRoute(builder: (context) => const CompressPdfScreen()),
+        MaterialPageRoute(
+          builder: (context) => const CompressPdfScreen(),
+        ),
       );
 
       if (!mounted) return;
@@ -114,37 +118,44 @@ class _HomeScreenState extends State<HomeScreen> {
       if (result == true) {
         await _filesKey.currentState?.refresh();
       }
-
       return;
     }
 
     if (title == 'PDF to JPG') {
-      Navigator.push(
+      await Navigator.push(
         context,
-        MaterialPageRoute(builder: (context) => const PdfToJpgScreen()),
+        MaterialPageRoute(
+          builder: (context) => const PdfToJpgScreen(),
+        ),
       );
       return;
     }
 
     if (title == 'Print PDF') {
-      Navigator.push(
+      await Navigator.push(
         context,
-        MaterialPageRoute(builder: (context) => const PrintPdfScreen()),
+        MaterialPageRoute(
+          builder: (context) => const PrintPdfScreen(),
+        ),
       );
       return;
     }
 
     if (title == 'Document Scanner') {
-      Navigator.push(
+      await Navigator.push(
         context,
-        MaterialPageRoute(builder: (context) => const ScannerScreen()),
+        MaterialPageRoute(
+          builder: (context) => const ScannerScreen(),
+        ),
       );
       return;
     }
 
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => FeaturePlaceholderScreen(title: title),
+        builder: (context) => FeaturePlaceholderScreen(
+          title: title,
+        ),
       ),
     );
   }
@@ -160,27 +171,35 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> showRatingSheet() async {
+    final colors = Theme.of(context).colorScheme;
+
     await showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: colors.surface,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(28),
+        ),
       ),
       builder: (sheetContext) {
+        final sheetColors = Theme.of(sheetContext).colorScheme;
+
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _sheetHandle(),
+                _sheetHandle(sheetColors.outline),
+
                 const SizedBox(height: 24),
+
                 Container(
                   height: 76,
                   width: 76,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFFFF3E6),
+                  decoration: BoxDecoration(
+                    color: AppColors.accent.withValues(alpha: 0.15),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
@@ -189,25 +208,31 @@ class _HomeScreenState extends State<HomeScreen> {
                     color: AppColors.accent,
                   ),
                 ),
+
                 const SizedBox(height: 17),
-                const Text(
+
+                Text(
                   'Enjoying DocuFlow?',
                   style: TextStyle(
                     fontSize: 21,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                    color: sheetColors.onSurface,
                   ),
                 ),
+
                 const SizedBox(height: 8),
-                const Text(
+
+                Text(
                   'Your feedback helps us make the app better.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: AppColors.textSecondary,
+                    color: sheetColors.onSurfaceVariant,
                     fontSize: 13,
                   ),
                 ),
+
                 const SizedBox(height: 24),
+
                 SizedBox(
                   width: double.infinity,
                   height: 50,
@@ -219,15 +244,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: const Text('Rate App'),
                   ),
                 ),
+
                 TextButton(
                   onPressed: () {
                     setState(() => isRated = true);
                     Navigator.pop(sheetContext);
                   },
-                  child: const Text(
+                  child: Text(
                     'Not now',
                     style: TextStyle(
-                      color: AppColors.textSecondary,
+                      color: sheetColors.onSurfaceVariant,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -241,53 +267,67 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> showExitSheet() async {
+    final colors = Theme.of(context).colorScheme;
+
     await showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: colors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(28),
+        ),
       ),
       builder: (sheetContext) {
+        final sheetColors = Theme.of(sheetContext).colorScheme;
+
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _sheetHandle(),
+                _sheetHandle(sheetColors.outline),
+
                 const SizedBox(height: 24),
+
                 Container(
                   height: 72,
                   width: 72,
-                  decoration: const BoxDecoration(
-                    color: AppColors.primaryLight,
+                  decoration: BoxDecoration(
+                    color: sheetColors.primary.withValues(alpha: 0.14),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.logout_rounded,
                     size: 34,
-                    color: AppColors.primary,
+                    color: sheetColors.primary,
                   ),
                 ),
+
                 const SizedBox(height: 17),
-                const Text(
+
+                Text(
                   'Exit DocuFlow?',
                   style: TextStyle(
                     fontSize: 21,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                    color: sheetColors.onSurface,
                   ),
                 ),
+
                 const SizedBox(height: 8),
-                const Text(
+
+                Text(
                   'Are you sure you want to close the application?',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: AppColors.textSecondary,
+                    color: sheetColors.onSurfaceVariant,
                     fontSize: 13,
                   ),
                 ),
+
                 const SizedBox(height: 24),
+
                 SizedBox(
                   width: double.infinity,
                   height: 50,
@@ -298,12 +338,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: const Text('Exit Application'),
                   ),
                 ),
+
                 TextButton(
                   onPressed: () => Navigator.pop(sheetContext),
-                  child: const Text(
+                  child: Text(
                     'Cancel',
                     style: TextStyle(
-                      color: AppColors.textSecondary,
+                      color: sheetColors.onSurfaceVariant,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -316,12 +357,12 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _sheetHandle() {
+  Widget _sheetHandle(Color color) {
     return Container(
       width: 42,
       height: 5,
       decoration: BoxDecoration(
-        color: AppColors.border,
+        color: color,
         borderRadius: BorderRadius.circular(20),
       ),
     );
@@ -329,6 +370,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -337,12 +381,15 @@ class _HomeScreenState extends State<HomeScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: theme.scaffoldBackgroundColor,
+
         appBar: AppBar(
-          backgroundColor: AppColors.background,
+          backgroundColor: theme.scaffoldBackgroundColor,
+          foregroundColor: colors.onSurface,
           elevation: 0,
           scrolledUnderElevation: 0,
           titleSpacing: 20,
+
           title: Row(
             children: [
               Container(
@@ -358,18 +405,21 @@ class _HomeScreenState extends State<HomeScreen> {
                   size: 23,
                 ),
               ),
+
               const SizedBox(width: 11),
-              const Text(
+
+              Text(
                 'DocuFlow',
                 style: TextStyle(
                   fontSize: 21,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+                  color: colors.onSurface,
                   letterSpacing: -0.6,
                 ),
               ),
             ],
           ),
+
           actions: [
             IconButton(
               tooltip: 'Premium',
@@ -383,6 +433,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(width: 8),
           ],
         ),
+
         body: IndexedStack(
           index: _selectedIndex,
           children: [
@@ -391,11 +442,14 @@ class _HomeScreenState extends State<HomeScreen> {
             const SettingsScreen(),
           ],
         ),
+
         bottomNavigationBar: NavigationBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: colors.surface,
+          indicatorColor: colors.primary.withValues(alpha: 0.13),
           elevation: 0,
           height: 70,
           selectedIndex: _selectedIndex,
+
           onDestinationSelected: (index) {
             setState(() => _selectedIndex = index);
 
@@ -403,6 +457,7 @@ class _HomeScreenState extends State<HomeScreen> {
               _filesKey.currentState?.refresh();
             }
           },
+
           destinations: const [
             NavigationDestination(
               icon: Icon(Icons.home_outlined),
@@ -426,6 +481,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildHome() {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    final textColor = colors.onSurface;
+    final secondaryTextColor = colors.onSurfaceVariant;
+
     return SafeArea(
       top: false,
       child: SingleChildScrollView(
@@ -433,15 +494,16 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Everything for your',
               style: TextStyle(
                 fontSize: 25,
                 fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
+                color: textColor,
                 letterSpacing: -0.8,
               ),
             ),
+
             const Text(
               'documents.',
               style: TextStyle(
@@ -451,10 +513,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 letterSpacing: -0.8,
               ),
             ),
+
             const SizedBox(height: 8),
-            const Text(
+
+            Text(
               'Scan, convert and organize your files with ease.',
-              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              style: TextStyle(
+                fontSize: 13,
+                color: secondaryTextColor,
+              ),
             ),
 
             const SizedBox(height: 25),
@@ -465,21 +532,22 @@ class _HomeScreenState extends State<HomeScreen> {
 
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Quick actions',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
+                      color: textColor,
                     ),
                   ),
                 ),
+
                 Text(
                   '${tools.length} tools',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppColors.textSecondary,
+                    color: secondaryTextColor,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -492,7 +560,8 @@ class _HomeScreenState extends State<HomeScreen> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: tools.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              gridDelegate:
+                  const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
@@ -507,16 +576,17 @@ class _HomeScreenState extends State<HomeScreen> {
 
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Recent documents',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
+                      color: textColor,
                     ),
                   ),
                 ),
+
                 TextButton(
                   onPressed: () {
                     setState(() => _selectedIndex = 1);
@@ -548,7 +618,11 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.all(21),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [AppColors.primaryDark, AppColors.primary, Color(0xFF388C7F)],
+          colors: [
+            AppColors.primaryDark,
+            AppColors.primary,
+            Color(0xFF388C7F),
+          ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -572,6 +646,7 @@ class _HomeScreenState extends State<HomeScreen> {
               color: Colors.white.withValues(alpha: 0.09),
             ),
           ),
+
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -594,7 +669,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
+
               const SizedBox(height: 19),
+
               const Text(
                 'Paper to PDF.\nMade simple.',
                 style: TextStyle(
@@ -605,16 +682,26 @@ class _HomeScreenState extends State<HomeScreen> {
                   letterSpacing: -0.5,
                 ),
               ),
+
               const SizedBox(height: 9),
+
               const Text(
                 'Create digital documents from your images.',
-                style: TextStyle(fontSize: 12, color: Colors.white70),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.white70,
+                ),
               ),
+
               const SizedBox(height: 20),
+
               ElevatedButton.icon(
-                onPressed: () => openFeature('Image to PDF'),
-                icon: const Icon(Icons.add_photo_alternate_rounded, size: 18),
-                label: const Text('Create PDF'),
+                onPressed: () => openFeature('Document Scanner'),
+                icon: const Icon(
+                  Icons.document_scanner_rounded,
+                  size: 18,
+                ),
+                label: const Text('Scan Document'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.white,
                   foregroundColor: AppColors.primaryDark,
@@ -641,17 +728,24 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildToolCard(_ToolData tool) {
+    final colors = Theme.of(context).colorScheme;
+
     return Material(
-      color: AppColors.surface,
+      color: colors.surface,
       borderRadius: BorderRadius.circular(17),
       child: InkWell(
         borderRadius: BorderRadius.circular(17),
         onTap: () => openFeature(tool.title),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 13,
+          ),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(17),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(
+              color: colors.outline,
+            ),
           ),
           child: Row(
             children: [
@@ -662,9 +756,15 @@ class _HomeScreenState extends State<HomeScreen> {
                   color: tool.color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: Icon(tool.icon, color: tool.color, size: 22),
+                child: Icon(
+                  tool.icon,
+                  color: tool.color,
+                  size: 22,
+                ),
               ),
+
               const SizedBox(width: 10),
+
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -674,21 +774,23 @@ class _HomeScreenState extends State<HomeScreen> {
                       tool.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
+                        color: colors.onSurface,
                       ),
                     ),
+
                     const SizedBox(height: 5),
+
                     Text(
                       tool.subtitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10,
                         height: 1.3,
-                        color: AppColors.textSecondary,
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -702,49 +804,65 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildRecentEmptyState() {
+    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 25),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 20,
+        vertical: 25,
+      ),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(
+          color: colors.outline,
+        ),
       ),
       child: Column(
         children: [
           Container(
             width: 60,
             height: 60,
-            decoration: const BoxDecoration(
-              color: AppColors.primaryLight,
+            decoration: BoxDecoration(
+              color: isDark
+                  ? AppColors.darkSurfaceAlt
+                  : AppColors.primaryLight,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.folder_open_rounded,
               size: 29,
-              color: AppColors.primary,
+              color: colors.primary,
             ),
           ),
+
           const SizedBox(height: 13),
-          const Text(
+
+          Text(
             'No recent documents',
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: colors.onSurface,
             ),
           ),
+
           const SizedBox(height: 6),
-          const Text(
+
+          Text(
             'Your created and imported PDFs\nwill appear here.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 11,
               height: 1.5,
-              color: AppColors.textSecondary,
+              color: colors.onSurfaceVariant,
             ),
           ),
+
           const SizedBox(height: 12),
+
           TextButton.icon(
             onPressed: () => openFeature('Image to PDF'),
             icon: const Icon(Icons.add_rounded, size: 18),
@@ -773,22 +891,30 @@ class _ToolData {
 class FeaturePlaceholderScreen extends StatelessWidget {
   final String title;
 
-  const FeaturePlaceholderScreen({super.key, required this.title});
+  const FeaturePlaceholderScreen({
+    super.key,
+    required this.title,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(title: Text(title)),
+      backgroundColor: theme.scaffoldBackgroundColor,
+      appBar: AppBar(
+        title: Text(title),
+      ),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
             '$title feature will be implemented in the next phase.',
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
-              color: AppColors.textSecondary,
+              color: colors.onSurfaceVariant,
             ),
           ),
         ),
