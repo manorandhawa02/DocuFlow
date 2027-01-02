@@ -1,6 +1,11 @@
+
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_doc_scanner/flutter_doc_scanner.dart';
+
+import '../../core/services/document_storage_service.dart';
 
 class ScannerScreen extends StatefulWidget {
   const ScannerScreen({super.key});
@@ -14,7 +19,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
   bool _isScanning = false;
   int? _pageCount;
-  String? _pdfUri;
+  String? _savedFileName;
 
   Future<void> _startScan() async {
     if (_isScanning) return;
@@ -22,11 +27,13 @@ class _ScannerScreenState extends State<ScannerScreen> {
     setState(() {
       _isScanning = true;
       _pageCount = null;
-      _pdfUri = null;
+      _savedFileName = null;
     });
 
     try {
-      final result = await _scanner.getScannedDocumentAsPdf(page: 20);
+      final result = await _scanner.getScannedDocumentAsPdf(
+        page: 20,
+      );
 
       if (!mounted) return;
 
@@ -34,14 +41,45 @@ class _ScannerScreenState extends State<ScannerScreen> {
         setState(() {
           _isScanning = false;
         });
+
         return;
       }
 
+      final sourceFile = _getFileFromUri(result.pdfUri);
+
+      if (!await sourceFile.exists()) {
+        throw Exception(
+          'The scanned PDF could not be found.',
+        );
+      }
+
+      final pdfBytes = await sourceFile.readAsBytes();
+
+      if (pdfBytes.isEmpty) {
+        throw Exception(
+          'The scanner returned an empty PDF.',
+        );
+      }
+
+      // Save the scanned PDF in DocuFlow's document folder.
+      final fileName =
+          'Scanned_Document_${DateTime.now().millisecondsSinceEpoch}.pdf';
+
+      final savedFile =
+          await DocumentStorageService.savePdfWithUniqueName(
+        fileName: fileName,
+        bytes: pdfBytes,
+      );
+
+      if (!mounted) return;
+
       setState(() {
-        _pdfUri = result.pdfUri;
         _pageCount = result.pageCount;
+        _savedFileName = savedFile.uri.pathSegments.last;
         _isScanning = false;
       });
+
+      _showMessage('Scanned PDF saved successfully!');
     } on PlatformException catch (e) {
       if (!mounted) return;
 
@@ -59,8 +97,30 @@ class _ScannerScreenState extends State<ScannerScreen> {
         _isScanning = false;
       });
 
-      _showMessage('Something went wrong: $e');
+      _showMessage(
+        'Could not save scanned document: $e',
+      );
     }
+  }
+
+  File _getFileFromUri(String pdfUri) {
+    final uri = Uri.tryParse(pdfUri);
+
+    if (uri == null) {
+      throw Exception('Invalid PDF location returned by scanner.');
+    }
+
+    if (uri.scheme == 'file') {
+      return File.fromUri(uri);
+    }
+
+    if (uri.scheme.isEmpty) {
+      return File(pdfUri);
+    }
+
+    throw Exception(
+      'Unsupported PDF location returned by scanner: ${uri.scheme}',
+    );
   }
 
   void _showMessage(String message) {
@@ -110,7 +170,6 @@ class _ScannerScreenState extends State<ScannerScreen> {
               const SizedBox(height: 28),
 
               // Scanner card
-
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(25),
@@ -183,9 +242,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: colors.primary,
                           foregroundColor: colors.onPrimary,
-                          disabledBackgroundColor: colors.primary.withValues(
-                            alpha: 0.5,
-                          ),
+                          disabledBackgroundColor:
+                              colors.primary.withValues(alpha: 0.5),
                           disabledForegroundColor: colors.onPrimary,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(13),
@@ -200,7 +258,6 @@ class _ScannerScreenState extends State<ScannerScreen> {
               const SizedBox(height: 25),
 
               // Scanning progress
-
               if (_isScanning)
                 Center(
                   child: Column(
@@ -210,7 +267,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        'Waiting for scanner...',
+                        'Processing and saving your document...',
                         style: TextStyle(
                           color: colors.onSurfaceVariant,
                         ),
@@ -220,8 +277,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 ),
 
               // Scan completed
-
-              if (_pdfUri != null) ...[
+              if (_savedFileName != null) ...[
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(18),
@@ -235,19 +291,19 @@ class _ScannerScreenState extends State<ScannerScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
+                      const Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.check_circle,
                             color: Colors.green,
                           ),
-                          const SizedBox(width: 9),
+                          SizedBox(width: 9),
                           Text(
                             'Scan Completed',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 17,
-                              color: colors.onSurface,
+                              color: Colors.green,
                             ),
                           ),
                         ],
@@ -259,12 +315,41 @@ class _ScannerScreenState extends State<ScannerScreen> {
                           color: colors.onSurfaceVariant,
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 12),
                       Text(
-                        'Your scanned PDF is ready for the next saving step.',
+                        'Saved PDF:',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: colors.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        _savedFileName!,
                         style: TextStyle(
                           color: colors.onSurfaceVariant,
                         ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.folder_open_outlined,
+                            size: 18,
+                            color: colors.primary,
+                          ),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: Text(
+                              'Your document is saved in DocuFlow Files.',
+                              style: TextStyle(
+                                color: colors.primary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

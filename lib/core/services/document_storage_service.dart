@@ -1,3 +1,4 @@
+
 import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
@@ -5,8 +6,8 @@ import 'package:path_provider/path_provider.dart';
 class DocumentStorageService {
   DocumentStorageService._();
 
-  // Keep the existing folder name so previously generated
-  // PDFs remain accessible.
+  // Keep the existing folder name so previously generated PDFs
+  // remain accessible.
   static const String folderName = 'Image to PDF Converter';
 
   static Future<Directory> getDirectory() async {
@@ -30,6 +31,37 @@ class DocumentStorageService {
     final file = File('${directory.path}/$fileName');
 
     return file.writeAsBytes(bytes, flush: true);
+  }
+
+  // Saves a PDF without overwriting an existing document.
+  static Future<File> savePdfWithUniqueName({
+    required String fileName,
+    required List<int> bytes,
+  }) async {
+    final directory = await getDirectory();
+
+    final safeName = fileName.replaceAll(
+      RegExp(r'[\\/:*?"<>|]'),
+      '_',
+    );
+
+    final pdfName = safeName.toLowerCase().endsWith('.pdf')
+        ? safeName
+        : '$safeName.pdf';
+
+    final baseName = pdfName.substring(0, pdfName.length - 4);
+
+    var candidate = File('${directory.path}/$pdfName');
+    var counter = 1;
+
+    while (await candidate.exists()) {
+      candidate = File(
+        '${directory.path}/${baseName}_$counter.pdf',
+      );
+      counter++;
+    }
+
+    return candidate.writeAsBytes(bytes, flush: true);
   }
 
   static Future<List<File>> getPdfFiles() async {
